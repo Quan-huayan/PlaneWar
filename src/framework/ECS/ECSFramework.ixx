@@ -1,7 +1,7 @@
 // ECSFramework.ixx
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 #ifdef ENTITY_NUMBER_LOG
 #define ENTITY_NUMBER_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -337,8 +337,8 @@ public:
         }
         
         bool hasComponent = componentArray->HasData(entity);
-        //
-        LOG_TRACE("实体 " + std::to_string(entity) + " 的组件检查 (" + std::string(typeid(T).name()) + "): " + (hasComponent ? "true" : "false"));
+        
+        COMPONENT_LOG_TRACE("实体 " + std::to_string(entity) + " 的组件检查 (" + std::string(typeid(T).name()) + "): " + (hasComponent ? "true" : "false"));
         return hasComponent;
     }
     
@@ -355,8 +355,7 @@ public:
             }
         }
         
-        //
-        LOG_TRACE("已清理销毁实体 " + std::to_string(entity) + " 的组件");
+        COMPONENT_LOG_TRACE("已清理销毁实体 " + std::to_string(entity) + " 的组件");
     }
     
     ComponentSignature GetSignature(EntityID entity) {

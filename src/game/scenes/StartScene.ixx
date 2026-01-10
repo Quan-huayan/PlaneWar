@@ -54,8 +54,8 @@ public:
         gameStartView->SetVisible(true);
         
         // 添加到视图管理器
-        viewManager.AddView(std::static_pointer_cast<BaseView>(backgroundView), ViewManager::ViewLayer::Background);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(gameStartView), ViewManager::ViewLayer::UI);
+        viewManager.AddView(backgroundView, ViewManager::ViewLayer::Background);
+        viewManager.AddView(gameStartView, ViewManager::ViewLayer::UI);
     }
     
     void Update(float deltaTime) override {
@@ -100,8 +100,8 @@ public:
     
 private:
     // 视图
-    std::shared_ptr<BaseView> backgroundView;
-    std::shared_ptr<BaseView> gameStartView;
+    std::shared_ptr<BackgroundView> backgroundView;
+    std::shared_ptr<GameStartView> gameStartView;
     
     // 输入系统
     std::shared_ptr<InputSystem> inputSystem = nullptr;

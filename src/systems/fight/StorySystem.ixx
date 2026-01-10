@@ -1,7 +1,7 @@
 // StorySystem.h
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 // 许多 GUI 计算需重写
 

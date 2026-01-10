@@ -135,3 +135,12 @@ public:
 
     constexpr std::string GetName() const override { return "MouseLeaveEvent"; }
 };
+
+// 渲染准备事件
+export class RenderPrepareEvent : public ECS::Event {
+public:
+    WinRTGraphicsContext *context;
+    RenderPrepareEvent(WinRTGraphicsContext *p) : context(p) {}
+    
+    constexpr std::string GetName() const override { return "RenderPrepare"; }
+};

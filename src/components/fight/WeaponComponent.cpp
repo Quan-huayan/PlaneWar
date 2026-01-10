@@ -1,7 +1,7 @@
 // WeaponComponent.cpp
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 #ifdef WEAPON_LOG
 #define WEAPON_LOG_TRACE(msg) LOG_TRACE(msg)

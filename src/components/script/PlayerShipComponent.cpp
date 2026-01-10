@@ -1,7 +1,7 @@
 // PlayerShipComponent.cpp
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 module StarSurvivor.Components.PlayerShipComponent;
 

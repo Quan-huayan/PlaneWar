@@ -1,6 +1,6 @@
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 export module StarSurvivor.Systems.EffectSystem;
 

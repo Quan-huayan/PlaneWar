@@ -35,11 +35,7 @@ void UISystem::Initialize() {
     });
 }
 
-void UISystem::Update(float deltaTime) {
-    // 更新视图动画
-    auto& viewManager = ViewManager::GetInstance();
-    viewManager.UpdateAnimations(deltaTime);
-}
+void UISystem::Update(float deltaTime) {}
 
 void UISystem::Show(WinRTGraphicsContext *context)
 {

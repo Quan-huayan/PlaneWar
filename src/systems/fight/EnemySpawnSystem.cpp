@@ -1,7 +1,7 @@
 // EnemySpawnSystem.cpp
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 #ifdef ENEMYSPAWN_LOG
 #define ENEMYSPAWN_LOG_TRACE(msg) LOG_TRACE(msg)

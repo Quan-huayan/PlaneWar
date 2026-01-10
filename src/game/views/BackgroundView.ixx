@@ -3,6 +3,8 @@ export module StarSurvivor.Game.Views:BackgroundView;
 
 import <random>;
 import Framework;
+import GameFramework;
+import StarSurvivor.Events;
 import :BaseView;
 
 struct Star {
@@ -12,12 +14,18 @@ struct Star {
 // 背景视图
 export class BackgroundView : public BaseView {
 public:
-    void Initialize(int starCount = 80000) {
-        InitializeStars(starCount);
+    void Initialize() {
+        InitializeStars(15000);
+        ECS::GetCoordinator().GetEventManager().Subscribe<RenderPrepareEvent>(
+            [this](ECS::EntityID entityID, std::shared_ptr<RenderPrepareEvent> event)
+            {
+                this->RenderPrepare(event->context);
+            }
+        );
     }
     
     void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
-        ShowBackground(context);
+        ShowBackground(context, coordinator);
     }
     
     void RenderPrepare(WinRTGraphicsContext* context) {
@@ -240,12 +248,15 @@ private:
             });
     }
     
-    void ShowBackground(WinRTGraphicsContext* context) {
+    void ShowBackground(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) {
         context->FillRectangle(RectF(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT), ColorF(0.039f, 0.039f, 0.118f));
         if (!isStarReady)
+        {
             for (const auto& p : stars) {
-                context->FillRectangle(RectF(p.x, p.y, p.x + 4, p.y + 4), ColorF(1.0f, 1.0f, 1.0f));
+                context->FillRectangle(RectF(p.x, p.y, p.x + 1, p.y + 1), ColorF(1.0f, 1.0f, 1.0f));
             }
+            coordinator.GetEventManager().Emit<RenderPrepareEvent>(0,context);
+        }
         else context->DrawList(starListID);
     }
     

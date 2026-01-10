@@ -105,7 +105,7 @@ public:
         
         // 初始化计时器
         lastTime = std::chrono::high_resolution_clock::now();
-        window->SetTimer(17, &TimerProc); // 约60 FPS //这里必须是17ms，否则会出现果冻问题：V-SYNC.
+        window->SetTimer(16, &TimerProc); // 约60 FPS //这里必须是16ms，否则会出现果冻问题：V-SYNC.
         
         isInitialized = true;
 

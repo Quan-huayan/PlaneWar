@@ -77,10 +77,7 @@ public:
             UpdateGameState(deltaTime);
         }
         
-        // 更新视图动画
-        auto& viewManager = ViewManager::GetInstance();
-        viewManager.UpdateAnimations(deltaTime);
-        
+        Scene::Update(deltaTime);
         // 游戏更新
         ECS::GetCoordinator().Update(deltaTime);
     }
@@ -116,8 +113,8 @@ public:
         if (effectView) {
             effectView->SetVisible(true);
         }
-        if (uhdView) {
-            uhdView->SetVisible(true);
+        if (hudView) {
+            hudView->SetVisible(true);
         }
         // 如果游戏已经结束，显示游戏结束界面
         if (gameState && gameState->isGameOver && gameOverView) {
@@ -149,8 +146,8 @@ public:
         if (effectView) {
             effectView->SetVisible(false);
         }
-        if (uhdView) {
-            uhdView->SetVisible(false);
+        if (hudView) {
+            hudView->SetVisible(false);
         }
         // 暂停游戏
         if (gameManagerSystem) {
@@ -248,14 +245,19 @@ public:
     void InitializeViews() {
         auto& viewManager = ViewManager::GetInstance();
         viewManager.Initialize();
+
+        // 只获取
+        if(backgroundView = viewManager.GetView<BackgroundView>();!backgroundView)
+        {
+            backgroundView = std::make_shared<BackgroundView>();
+        }
         
         // 创建并初始化所有视图
-        backgroundView = std::make_shared<BackgroundView>();
         pauseView = std::make_shared<PauseView>();
         gameOverView = std::make_shared<GameOverView>();
         healthBarView = std::make_shared<HealthBarView>();
         effectView = std::make_shared<EffectView>();
-        uhdView = std::make_shared<HUDView>();
+        hudView = std::make_shared<HUDView>();
         
         // 初始化视图
         backgroundView->Initialize();
@@ -263,7 +265,7 @@ public:
         gameOverView->Initialize();
         healthBarView->Initialize();
         effectView->Initialize();
-        uhdView->Initialize();
+        hudView->Initialize();
         
         // 设置初始可见性
         backgroundView->SetVisible(true);
@@ -271,15 +273,15 @@ public:
         gameOverView->SetVisible(false);
         healthBarView->SetVisible(true);
         effectView->SetVisible(true);
-        uhdView->SetVisible(true);
+        hudView->SetVisible(true);
         
         // 添加到视图管理器，设置层级
-        viewManager.AddView(std::static_pointer_cast<BaseView>(backgroundView), ViewManager::ViewLayer::Background);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(healthBarView), ViewManager::ViewLayer::Game);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(uhdView), ViewManager::ViewLayer::UI);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(pauseView), ViewManager::ViewLayer::Popup);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(gameOverView), ViewManager::ViewLayer::Popup);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(effectView), ViewManager::ViewLayer::Effect);
+        viewManager.AddView(backgroundView, ViewManager::ViewLayer::Background);
+        viewManager.AddView(healthBarView, ViewManager::ViewLayer::Game);
+        viewManager.AddView(hudView, ViewManager::ViewLayer::UI);
+        viewManager.AddView(pauseView, ViewManager::ViewLayer::Popup);
+        viewManager.AddView(gameOverView, ViewManager::ViewLayer::Popup);
+        viewManager.AddView(effectView, ViewManager::ViewLayer::Effect);
     }
     
     void SetupUICallbacks() {
@@ -400,12 +402,12 @@ private:
     bool showUpgradeSelection = false;
     
     // 视图
-    std::shared_ptr<BaseView> backgroundView;
-    std::shared_ptr<BaseView> pauseView;
-    std::shared_ptr<BaseView> gameOverView;
-    std::shared_ptr<BaseView> healthBarView;
-    std::shared_ptr<BaseView> uhdView;
-    std::shared_ptr<BaseView> effectView;
+    std::shared_ptr<BackgroundView> backgroundView;
+    std::shared_ptr<PauseView> pauseView;
+    std::shared_ptr<GameOverView> gameOverView;
+    std::shared_ptr<HealthBarView> healthBarView;
+    std::shared_ptr<HUDView> hudView;
+    std::shared_ptr<EffectView> effectView;
 
     // 系统
     std::shared_ptr<GameManagerSystem> gameManagerSystem = nullptr;

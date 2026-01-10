@@ -49,8 +49,10 @@ public:
         viewManager.Initialize();
         
         // 创建并初始化背景视图
-        backgroundView = std::make_shared<BackgroundView>();
-        backgroundView->Initialize();
+        if(backgroundView = viewManager.GetView<BackgroundView>();!backgroundView)
+        {
+            backgroundView = std::make_shared<BackgroundView>();
+        }
         backgroundView->SetVisible(true);
         
         // 创建并初始化选关视图
@@ -59,8 +61,8 @@ public:
         levelSelectView->SetVisible(true);
         
         // 添加到视图管理器
-        viewManager.AddView(std::static_pointer_cast<BaseView>(backgroundView), ViewManager::ViewLayer::Background);
-        viewManager.AddView(std::static_pointer_cast<BaseView>(levelSelectView), ViewManager::ViewLayer::UI);
+        viewManager.AddView(backgroundView, ViewManager::ViewLayer::Background);
+        viewManager.AddView(levelSelectView, ViewManager::ViewLayer::UI);
     }
     
     void Update(float deltaTime) override {
@@ -107,8 +109,8 @@ public:
     
 private:
     // 视图
-    std::shared_ptr<BaseView> backgroundView;
-    std::shared_ptr<BaseView> levelSelectView;
+    std::shared_ptr<BackgroundView> backgroundView;
+    std::shared_ptr<LevelSelectView> levelSelectView;
     
     // 输入系统
     std::shared_ptr<InputSystem> inputSystem = nullptr;

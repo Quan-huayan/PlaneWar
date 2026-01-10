@@ -1,7 +1,7 @@
 // CollisionSystem.cpp
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 #ifdef COLLISION_LOG
 #define COLLISION_LOG_TRACE(msg) LOG_TRACE(msg)

@@ -3,7 +3,7 @@
 
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 #pragma comment(lib, "windowscodecs.lib")
 

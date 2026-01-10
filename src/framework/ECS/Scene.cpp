@@ -1,6 +1,6 @@
 module;
 
-#include "../pch.h"
+#include "../../pch.h"
 
 module Framework.Scene;
 import StarSurvivor.Systems.UISystem;
