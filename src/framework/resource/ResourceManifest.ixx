@@ -3,7 +3,7 @@ module;
 
 #include "pch.h"
 
-export module Framework:ResourceManifest;
+export module Framework.ResourceManifest;
 import <string>;
 import <unordered_map>;
 

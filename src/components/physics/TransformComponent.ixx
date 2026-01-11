@@ -3,8 +3,7 @@ export module StarSurvivor.Components.TransformComponent;
 import <string>;
 import <sstream>;
 import Utils;
-import Framework;
-
+import Framework.ECS;
 
 // 节点变换组件
 export class TransformComponent : public ECS::Component {

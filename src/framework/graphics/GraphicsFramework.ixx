@@ -1,7 +1,7 @@
 module;
 #include "../../pch.h"
 
-export module Framework:Graphics;
+export module Framework.Graphics;
 
 import <iostream>;
 import <memory>;
@@ -10,7 +10,7 @@ import <string>;
 import <unordered_map>;
 import Utils;
 import Logger;
-import :DrawCommands;
+import Framework.DrawCommands;
 
 export using ListID = std::uint32_t;
 

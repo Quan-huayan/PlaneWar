@@ -56,12 +56,12 @@ public:
         return component;
     }
     
-    template<typename T>
+    template<std::derived_from<ECS::Component> T>
     std::shared_ptr<T> GetComponent() {
         return ECS::GetCoordinator().GetComponent<T>(entityID);
     }
     
-    template<typename T>
+    template<std::derived_from<ECS::Component> T>
     bool HasComponent() {
         if (auto entity = entity_wptr.lock()) {
             return entity->HasComponent<T>();

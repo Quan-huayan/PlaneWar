@@ -7,7 +7,7 @@ module;
 
 #pragma comment(lib, "windowscodecs.lib")
 
-export module Framework:ResourceManager;
+export module Framework.ResourceManager;
 
 import <string>;
 import <vector>;
@@ -25,7 +25,7 @@ import <list>;
 import <algorithm>;
 
 import Utils;
-import :Graphics;
+import Framework.Graphics;
 
 using namespace Microsoft::WRL;
 

@@ -3,7 +3,7 @@ module;
 
 #include "pch.h"
 
-export module Framework:ErrorCodes;
+export module Framework.ErrorCodes;
 
 // 错误码定义
 export enum class ErrorCode {

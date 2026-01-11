@@ -10,7 +10,7 @@ module;
 #define DRAWCOMMAND_LOG_TRACE(msg)
 #endif
 
-module Framework:DrawCommands;
+module Framework.DrawCommands;
 
 using namespace Microsoft::WRL;
 

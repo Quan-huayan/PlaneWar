@@ -3,12 +3,12 @@ module;
 
 #pragma comment(lib, "windowscodecs.lib")
 
-export module Framework:As;
+export module Framework.As;
 
 using namespace Microsoft::WRL;
 
 // As函数模板，用于类型转换
-template<typename T, typename U>
+export template<typename T, typename U>
 ComPtr<T> As(U* ptr) {
     ComPtr<T> result;
     if (ptr) {
@@ -17,7 +17,7 @@ ComPtr<T> As(U* ptr) {
     return result;
 }
 
-template<typename T, typename U>
+export template<typename T, typename U>
 ComPtr<T> As(const ComPtr<U>& ptr) {
     ComPtr<T> result;
     if (ptr) {

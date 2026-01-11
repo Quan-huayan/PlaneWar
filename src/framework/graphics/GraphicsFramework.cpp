@@ -8,13 +8,13 @@ module;
 #define CONTEXT_DRAW_LOG_TRACE(msg)
 #endif
 
-module Framework:Graphics;
+module Framework.Graphics;
 
 using namespace Microsoft::WRL;
 using namespace Microsoft::WRL::Wrappers;
 
-import :As;
-import :DrawCommands;
+import Framework.As;
+import Framework.DrawCommands;
 import Utils;
 import Logger;
 

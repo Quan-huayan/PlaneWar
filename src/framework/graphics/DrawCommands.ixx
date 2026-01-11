@@ -1,7 +1,7 @@
 module;
 #include "../../pch.h"
 
-export module Framework:DrawCommands;
+export module Framework.DrawCommands;
 
 import <string>;
 import <memory>;
