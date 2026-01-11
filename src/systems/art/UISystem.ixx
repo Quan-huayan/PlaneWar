@@ -29,9 +29,9 @@ public:
     size_t GetViewCount() const;
     
     // 鼠标事件处理方法
-    void HandleMousePress(int x, int y, int button);
-    void HandleMouseMove(int x, int y);
-    void HandleMouseRelease(int x, int y, int button);
+    void HandleMouseClick(float x, float y, int button);
+    void HandleMouseMove(float x, float y);
+    void HandleMouseRelease(float x, float y, int button);
     
 private:
     // 记录当前鼠标所在的视图

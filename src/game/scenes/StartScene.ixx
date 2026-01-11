@@ -41,21 +41,22 @@ public:
     
     void InitializeViews() {
         auto& viewManager = ViewManager::GetInstance();
-        viewManager.Initialize();
         
-        // 创建并初始化背景视图
-        backgroundView = std::make_shared<BackgroundView>();
-        backgroundView->Initialize();
-        backgroundView->SetVisible(true);
-        
-        // 创建并初始化游戏开始视图
-        gameStartView = std::make_shared<GameStartView>();
-        gameStartView->Initialize();
-        gameStartView->SetVisible(true);
-        
-        // 添加到视图管理器
-        viewManager.AddView(backgroundView, ViewManager::ViewLayer::Background);
-        viewManager.AddView(gameStartView, ViewManager::ViewLayer::UI);
+        // 使用新的注册方法为场景注册视图
+        backgroundView = viewManager.RegisterViewForScene<BackgroundView>(GetName(), ViewManager::ViewLayer::Background);
+        gameStartView = viewManager.RegisterViewForScene<GameStartView>(GetName(), ViewManager::ViewLayer::UI);
+        helpView = viewManager.RegisterViewForScene<HelpView>(GetName(), ViewManager::ViewLayer::Popup);
+
+        // 注册回调
+        gameStartView->SetStartGameCallback([this](){this->StartGame();});
+        gameStartView->SetLevelSelectCallback([this](){this->EnterLevelSelect();});
+        gameStartView->SetExitGameCallback([this](){this->ExitGame();});
+        gameStartView->SetHelpCallback([this](){
+            if(helpView->IsVisible()) helpView->SetVisible(true);
+            else helpView->SetVisible(false);
+        });
+
+        viewManager.Resize();
     }
     
     void Update(float deltaTime) override {
@@ -67,9 +68,9 @@ public:
         // 清理开始场景资源
         LOG_INFO("清理开始场景资源...");
         
-        // 清理视图
+        // 清理视图（只注销当前场景的视图）
         auto& viewManager = ViewManager::GetInstance();
-        viewManager.ClearAllViews();
+        viewManager.UnregisterViewsForScene(GetName());
     }
     
     void OnActivated() override {
@@ -82,6 +83,9 @@ public:
         }
         if (gameStartView) {
             gameStartView->SetVisible(true);
+        }
+        if (helpView) {
+            helpView->SetVisible(false);
         }
     }
     
@@ -96,12 +100,16 @@ public:
         if (gameStartView) {
             gameStartView->SetVisible(false);
         }
+        if (helpView) {
+            helpView->SetVisible(false);
+        }
     }
     
 private:
     // 视图
     std::shared_ptr<BackgroundView> backgroundView;
     std::shared_ptr<GameStartView> gameStartView;
+    std::shared_ptr<HelpView> helpView;
     
     // 输入系统
     std::shared_ptr<InputSystem> inputSystem = nullptr;

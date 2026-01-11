@@ -411,13 +411,19 @@ void CollisionSystem::SpawnHealthPickup(ECS::EntityID enemyEntity) {
     if (!transform) return;
     
     auto pickup = scene->CreateSprite("HealthPickup", 
-        ColorF::FromRGB(0, 255, 0), 16, 16);
+        ColorF::FromRGB(255, 255, 255), 16, 16);
     
     if (pickup) {
         auto pickupTransform = pickup.GetComponent<TransformComponent>();
         auto pickupPhysics = pickup.AddComponent<PhysicsComponent>();
         auto pickupComp = pickup.AddComponent<PickupComponent>();
         auto collision = pickup.AddComponent<CollisionComponent>();
+        auto sprite = pickup.GetComponent<SpriteComponent>();
+        
+        if (sprite) {
+            // 使用资源管理器加载精灵
+            sprite->SetAsset("HealthPickup");
+        }
         
         if (pickupTransform) {
             pickupTransform->SetPosition(transform->GetScreenPosition());
@@ -444,13 +450,19 @@ void CollisionSystem::SpawnShieldPickup(ECS::EntityID enemyEntity) {
     if (!transform) return;
     
     auto pickup = scene->CreateSprite("ShieldPickup", 
-        ColorF::FromRGB(0, 0, 255), 16, 16);
+        ColorF::FromRGB(255, 255, 255), 16, 16);
     
     if (pickup) {
         auto pickupTransform = pickup.GetComponent<TransformComponent>();
         auto pickupPhysics = pickup.AddComponent<PhysicsComponent>();
         auto pickupComp = pickup.AddComponent<PickupComponent>();
         auto collision = pickup.AddComponent<CollisionComponent>();
+        auto sprite = pickup.GetComponent<SpriteComponent>();
+        
+        if (sprite) {
+            // 使用资源管理器加载精灵
+            sprite->SetAsset("ShieldPickup");
+        }
         
         if (pickupTransform) {
             pickupTransform->SetPosition(transform->GetScreenPosition());
@@ -477,13 +489,19 @@ void CollisionSystem::SpawnEnergyPickup(ECS::EntityID enemyEntity) {
     if (!transform) return;
     
     auto pickup = scene->CreateSprite("EnergyPickup", 
-        ColorF::FromRGB(255, 0, 0), 16, 16);
+        ColorF::FromRGB(255, 255, 255), 16, 16);
     
     if (pickup) {
         auto pickupTransform = pickup.GetComponent<TransformComponent>();
         auto pickupPhysics = pickup.AddComponent<PhysicsComponent>();
         auto pickupComp = pickup.AddComponent<PickupComponent>();
         auto collision = pickup.AddComponent<CollisionComponent>();
+        auto sprite = pickup.GetComponent<SpriteComponent>();
+        
+        if (sprite) {
+            // 使用资源管理器加载精灵
+            sprite->SetAsset("EnergyPickup");
+        }
         
         if (pickupTransform) {
             pickupTransform->SetPosition(transform->GetScreenPosition());
@@ -518,18 +536,24 @@ void CollisionSystem::CreateExplosion(ECS::EntityID entity) {
     if (!transform) return;
     
     auto explosion = scene->CreateSprite("Explosion", 
-        ColorF::FromRGB(255, 150, 0), 4, 4);
+        ColorF::FromRGB(255, 255, 255), 4, 4);
     
     if (explosion) {
         auto explosionTransform = explosion.GetComponent<TransformComponent>();
         auto explosionComp = explosion.AddComponent<ExplosionComponent>();
+        auto sprite = explosion.GetComponent<SpriteComponent>();
+        
+        if (sprite) {
+            // 使用资源管理器加载精灵
+            sprite->SetAsset("Explosion");
+        }
         
         if (explosionTransform) {
             explosionTransform->SetPosition(transform->GetScreenPosition());
         }
         
         if (explosionComp) {
-            explosionComp->sprite = explosion.GetComponent<SpriteComponent>();
+            explosionComp->sprite = sprite;
             explosionComp->duration = 0.5f;
             explosionComp->damage = 10.0f;
             explosionComp->growthRate = 72.0f;

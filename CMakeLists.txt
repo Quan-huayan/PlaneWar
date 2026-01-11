@@ -15,7 +15,6 @@ set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_MODULE_PATH})
 
 set(WINDOWS_SDK_PATH "D:/data_and_kits/Windows Kits/10")
 set(WINDOWS_SDK_TARGET_ARCH "x64")
-find_package(WindowsSDK REQUIRED)
 
 include_directories(${WindowsSDK_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -87,7 +86,7 @@ set(PlaneWar_SRC ${SOURCES})
 add_executable(PlaneWar WIN32
     ${PlaneWar_SRC})
 add_definitions(-D_UNICODE -DUNICODE -DSTAR_SURVIVOR_DEBUG)
-target_link_libraries(PlaneWar WindowsSDK::WindowsSDK)
+target_link_libraries(PlaneWar WindowsSDK)
 target_compile_definitions(PlaneWar PUBLIC -D_UNICODE -DUNICODE -DSTAR_SURVIVOR_DEBUG)
 target_precompile_headers(PlaneWar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h)
 target_include_directories(PlaneWar PUBLIC ${WindowsSDK_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)

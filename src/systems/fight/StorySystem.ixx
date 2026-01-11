@@ -6,6 +6,7 @@ module;
 // 许多 GUI 计算需重写
 
 export module StarSurvivor.Systems.StorySystem;
+
 import <string>;
 import <vector>;
 import <memory>;
@@ -13,11 +14,13 @@ import <unordered_map>;
 import <unordered_set>;
 import <functional>;
 import <random>;
+import <algorithm>;
 import Utils;
 import Logger;
 import Framework;
 
 import StarSurvivor.Systems.UpgradeTypes;
+import StarSurvivor.Game.Views.StoryView;
 
 // 剧情对话结构
 export struct Dialogue {
@@ -342,6 +345,9 @@ public:
         // 加载资源
         LoadStoryAssets();
         
+        // 创建StoryView实例
+        storyView = std::make_unique<StoryView>();
+        
         currentState = State::Idle;
         currentDialogueIndex = 0;
         currentChoiceIndex = -1;
@@ -452,6 +458,11 @@ public:
     
     void Update(float deltaTime) {
         if (currentState == State::InStory) {
+            // 更新StoryView
+            if (storyView) {
+                storyView->Update(deltaTime);
+            }
+            
             // 更新故事计时器（用于自动对话）
             if (autoAdvance && !currentChoices.empty()) {
                 autoAdvanceTimer += deltaTime;
@@ -485,6 +496,10 @@ public:
     }
     
     void HandleInput(int mouseX, int mouseY, bool mouseDown) {
+        if (currentState == State::InStory && storyView) {
+            storyView->HandleInput(mouseX, mouseY, mouseDown);
+        }
+        
         if (!mouseDown) return;
         
         switch (currentState) {
@@ -964,8 +979,18 @@ private:
                 ColorF(0.3f, 0.2f, 0.5f));
         }
         
-        // 绘制文本（简化版，实际需要分页和动画效果）
-        // 这里简化处理，实际项目中应该使用更复杂的文本渲染
+        // 使用StoryView显示文本
+        if (storyView) {
+            // 确保StoryView有正确的文本
+            if (!storyView->IsTextComplete() || currentDialogueIndex != lastDialogueIndex) {
+                storyView->SetText(dialogue.text);
+                lastDialogueIndex = currentDialogueIndex;
+            }
+            
+            // 获取当前显示的文本
+            std::string displayedText = storyView->GetDisplayedText();
+            // 这里可以使用游戏的文本渲染系统来绘制displayedText
+        }
         
         // 绘制选项（如果有）
         if (!currentChoices.empty()) {
@@ -1264,8 +1289,12 @@ private:
     std::string currentStoryId;
     std::string currentStoryNode;
     int currentDialogueIndex = 0;
+    int lastDialogueIndex = -1; // 用于跟踪上次显示的对话索引
     std::vector<std::pair<std::string, std::string>> currentChoices;
     int currentChoiceIndex = -1;
+    
+    // StoryView用于逐个字显示文本
+    std::unique_ptr<StoryView> storyView;
     
     MagicSystem::MagicType currentMagicType;
     std::vector<KnowledgeQuestion*> testQuestions;

@@ -44,14 +44,22 @@ bool InitializeDispatcherQueue() {
 
 // WinRTGraphicsContext 实现
 WinRTGraphicsContext::WinRTGraphicsContext() 
-    : hwnd(nullptr), width(0), height(0) {}
+    : hwnd(nullptr), width(0), height(0), vsyncEnabled(true) {}
 
 WinRTGraphicsContext::~WinRTGraphicsContext() {
+    dxgiSwapChain = nullptr;
+    d3d11DeviceContext = nullptr;
+    d3d11Device = nullptr;
+    backBufferBitmap = nullptr;
     d2dContext = nullptr;
     d2dDevice = nullptr;
     d2dFactory = nullptr;
     dwriteFactory = nullptr;
     defaultTextFormat = nullptr;
+    rootVisual = nullptr;
+    compositorInterop = nullptr;
+    target = nullptr;
+    compositor = nullptr;
 }
 
 bool WinRTGraphicsContext::Initialize(HWND hwnd) {
@@ -81,6 +89,18 @@ bool WinRTGraphicsContext::Initialize(HWND hwnd) {
         return false;
     }
     
+    // 初始化D3D11
+    if (!InitializeD3D11()) {
+        LOG_ERROR("D3D11初始化失败");
+        return false;
+    }
+    
+    // 创建交换链
+    if (!CreateSwapChain()) {
+        LOG_ERROR("交换链创建失败");
+        return false;
+    }
+    
     // 初始化D2D
     if (!InitializeD2D()) {
         LOG_ERROR("D2D初始化失败");
@@ -92,9 +112,6 @@ bool WinRTGraphicsContext::Initialize(HWND hwnd) {
         LOG_ERROR("DWrite初始化失败");
         return false;
     }
-    
-    // 创建绘制表面
-    CreateDrawingSurface();
     
     LOG_INFO("窗口绘制上下文初始化成功");
     return true;
@@ -185,12 +202,15 @@ bool WinRTGraphicsContext::InitializeComposition(HWND hwnd) {
     return true;
 }
 
-bool WinRTGraphicsContext::InitializeD2D() {
-    LOG_INFO("正在初始化D2D");
+bool WinRTGraphicsContext::InitializeD3D11() {
+    LOG_INFO("正在初始化D3D11");
     HRESULT hr = S_OK;
     
     // 创建D3D11设备
     uint32_t createDeviceFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+#ifdef _DEBUG
+    createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
+#endif
 
     // Array with DirectX hardware feature levels in order of preference.
     D3D_FEATURE_LEVEL featureLevels[] = {
@@ -204,7 +224,6 @@ bool WinRTGraphicsContext::InitializeD2D() {
     };
 
     // Create the Direct3D 11 API device object and a corresponding context.
-    ComPtr<ID3D11DeviceContext> d3DImmediateContext;
     D3D_FEATURE_LEVEL d3dFeatureLevel{ D3D_FEATURE_LEVEL_9_1 };
 
     hr = D3D11CreateDevice(
@@ -217,7 +236,7 @@ bool WinRTGraphicsContext::InitializeD2D() {
             D3D11_SDK_VERSION,
             &d3d11Device,
             &d3dFeatureLevel,
-            &d3DImmediateContext
+            &d3d11DeviceContext
         );
     if (FAILED(hr)) {
         LOG_ERROR_FMT("创建D3D11设备失败: HRESULT 0x%08X", hr);
@@ -225,7 +244,99 @@ bool WinRTGraphicsContext::InitializeD2D() {
     }
     LOG_INFO_FMT("D3D11设备创建成功，特性级别: %d.%d", 
                  d3dFeatureLevel >> 8, d3dFeatureLevel & 0xFF);
+    
+    LOG_INFO("D3D11初始化成功");
+    return true;
+}
 
+bool WinRTGraphicsContext::CreateSwapChain() {
+    LOG_INFO("正在创建交换链");
+    if (!d3d11Device || !hwnd) {
+        LOG_ERROR("缺少创建交换链所需的组件");
+        return false;
+    }
+    
+    // 获取DXGI设备
+    ComPtr<IDXGIDevice> dxgiDevice;
+    HRESULT hr = d3d11Device.As(&dxgiDevice);
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("获取DXGI设备失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+    
+    // 获取DXGI适配器
+    ComPtr<IDXGIAdapter> dxgiAdapter;
+    hr = dxgiDevice->GetAdapter(&dxgiAdapter);
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("获取DXGI适配器失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+    
+    // 获取DXGI工厂
+    ComPtr<IDXGIFactory2> dxgiFactory;
+    hr = dxgiAdapter->GetParent(__uuidof(IDXGIFactory2), &dxgiFactory);
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("获取DXGI工厂失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+    
+    // 获取窗口大小
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    width = rc.right - rc.left;
+    height = rc.bottom - rc.top;
+    
+    if (width == 0 || height == 0) {
+        width = 800;
+        height = 600;
+    }
+    
+    // 创建交换链描述
+    DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
+    swapChainDesc.Width = width;
+    swapChainDesc.Height = height;
+    swapChainDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    swapChainDesc.Stereo = FALSE;
+    swapChainDesc.SampleDesc.Count = 1;
+    swapChainDesc.SampleDesc.Quality = 0;
+    swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    swapChainDesc.BufferCount = 2; // 双缓冲
+    swapChainDesc.Scaling = DXGI_SCALING_STRETCH;
+    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
+    swapChainDesc.Flags = vsyncEnabled ? DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH : 0;
+    
+    // 创建交换链
+    hr = dxgiFactory->CreateSwapChainForHwnd(
+        d3d11Device.Get(),
+        hwnd,
+        &swapChainDesc,
+        nullptr,
+        nullptr,
+        &dxgiSwapChain1
+    );
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("创建交换链失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+
+    hr = dxgiSwapChain1.As(&dxgiSwapChain);
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("交换链版本兼容失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+    
+    // 禁用DXGI调试消息
+    dxgiFactory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES);
+    
+    LOG_INFO_FMT("交换链创建成功: %dx%d", width, height);
+    return true;
+}
+
+bool WinRTGraphicsContext::InitializeD2D() {
+    LOG_INFO("正在初始化D2D");
+    HRESULT hr = S_OK;
+    
     // 创建D2D工厂
     D2D1_FACTORY_OPTIONS options = {};
 #ifdef _DEBUG
@@ -263,6 +374,29 @@ bool WinRTGraphicsContext::InitializeD2D() {
         return false;
     }
     
+    // 创建后备缓冲区位图
+    ComPtr<IDXGISurface> dxgiSurface;
+    hr = dxgiSwapChain->GetBuffer(0, __uuidof(IDXGISurface), &dxgiSurface);
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("获取交换链缓冲区失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+    
+    D2D1_BITMAP_PROPERTIES1 bitmapProperties = D2D1::BitmapProperties1(
+        D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE),
+        96.0f, 96.0f // DPI
+    );
+    
+    hr = d2dContext->CreateBitmapFromDxgiSurface(dxgiSurface.Get(), bitmapProperties, &backBufferBitmap);
+    if (FAILED(hr)) {
+        LOG_ERROR_FMT("创建后备缓冲区位图失败: HRESULT 0x%08X", hr);
+        return false;
+    }
+    
+    // 设置D2D目标
+    d2dContext->SetTarget(backBufferBitmap.Get());
+    
     LOG_INFO("D2D初始化成功");
     return true;
 }
@@ -297,62 +431,9 @@ bool WinRTGraphicsContext::InitializeDWrite() {
     return true;
 }
 
-bool WinRTGraphicsContext::CreateDrawingSurface() {
-    LOG_INFO("正在创建设绘表面");
-    if (!graphicsDevice) {
-        if (!compositorInterop || !d2dDevice) {
-            LOG_ERROR("缺少创建设绘设备所需的组件");
-            return false;
-        }
-
-        //此处因接口支持原因屏蔽掉HR检查
-        compositorInterop->CreateGraphicsDevice(d2dDevice.Get(), &graphicsDevice);
-        /*HRESULT hr = compositorInterop->CreateGraphicsDevice(d2dDevice.Get(), &graphicsDevice);
-        if (FAILED(hr)) {
-            LOG_ERROR_FMT("Failed to create graphics device: HRESULT 0x%08X", hr);
-            return false;
-        }*/
-    }
-    
-    if (graphicsDevice && width > 0 && height > 0) {
-        ABI::Windows::Foundation::Size size= {static_cast<float>(width),static_cast<float>(height)};
-        HRESULT hr = graphicsDevice->CreateDrawingSurface(
-            size,
-            ABI::Windows::Graphics::DirectX::DirectXPixelFormat_B8G8R8A8UIntNormalized,
-            ABI::Windows::Graphics::DirectX::DirectXAlphaMode_Premultiplied,
-            &drawingSurface);
-
-        if (FAILED(hr)) {
-            LOG_ERROR_FMT("创建设绘表面失败: HRESULT 0x%08X", hr);
-            return false;
-        }
-
-        // If we successfully created the drawing surface, create a surface brush and attach it
-        // to the root visual so composition can present our drawing surface.
-        if (drawingSurface && compositor && rootVisual) {
-            ComPtr<ABI::Windows::UI::Composition::ICompositionSurfaceBrush> surfaceBrush;
-            HRESULT hr2 = compositor->CreateSurfaceBrush(&surfaceBrush);
-            if (FAILED(hr2)) {
-                LOG_ERROR_FMT("Failed to create surface brush: HRESULT 0x%08X", hr2);
-                return false;
-            }
-            if (surfaceBrush) {
-                // bind the drawingSurface to the brush
-                surfaceBrush->put_Surface(As<ABI::Windows::UI::Composition::ICompositionSurface>(drawingSurface).Get());
-                ComPtr<ABI::Windows::UI::Composition::ICompositionBrush> genericBrush;
-                surfaceBrush.As(&genericBrush);
-                if (genericBrush) {
-                    rootVisual->put_Brush(genericBrush.Get());
-                }
-            }
-        }
-        LOG_INFO_FMT("绘表面创建成功: %dx%d", width, height);
-        return true;
-    }
-    else {
-        LOG_INFO("跳过绘表面创建（无效大小或绘设备）");
-        return false;
-    }
+void WinRTGraphicsContext::SetVSync(bool enabled) {
+    vsyncEnabled = enabled;
+    LOG_INFO_FMT("垂直同步已%s", enabled ? "启用" : "禁用");
 }
 
 bool WinRTGraphicsContext::BeginDraw() {
@@ -361,19 +442,7 @@ bool WinRTGraphicsContext::BeginDraw() {
         LOG_ERROR("D2D上下文未初始化");
         return false;
     }
-    // 创建 CommandList
-    HRESULT hr = d2dContext->CreateCommandList(&commandList);
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("创建命令列表失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-
-    if (!commandList) {
-        LOG_ERROR("命令列表创建失败");
-        return false;
-    }
-
-    d2dContext->SetTarget(commandList.Get());
+    
     d2dContext->BeginDraw();
     CONTEXT_DRAW_LOG_TRACE("绘制操作启动成功");
     return true;
@@ -391,98 +460,19 @@ bool WinRTGraphicsContext::EndDraw() {
         LOG_ERROR_FMT("结束绘制失败: HRESULT 0x%08X", hr);
         return false;
     }
-
-    if (!commandList) {
-        LOG_ERROR("命令列表未初始化");
-        return false;
-    }
     
-    hr = commandList->Close();
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("关闭命令列表失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-
-    ComPtr<ABI::Windows::UI::Composition::ICompositionDrawingSurfaceInterop> surfaceInterop;
-    hr = drawingSurface.As(&surfaceInterop);
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("获取表面interop失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-    
-    if (!surfaceInterop) {
-        LOG_INFO("表面interop不可用，跳过绘制");
-        return false;
-    }
-
-    POINT offset = { 0, 0 };
-    ComPtr<IDXGISurface> dxgiSurface;
-    hr = surfaceInterop->BeginDraw(nullptr, IID_PPV_ARGS(&dxgiSurface), &offset);
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("开始表面绘制失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-    
-    if (!dxgiSurface) {
-        LOG_INFO("DXGI表面不可用，无法绘制此帧");
-        return false;
-    }
-
-    // 创建位图
-    hr = d2dContext->CreateBitmapFromDxgiSurface(dxgiSurface.Get(), nullptr, &surfaceBitmap);
-    if (FAILED(hr) || !surfaceBitmap) {
-        LOG_ERROR_FMT("从DXGI表面创建位图失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-
-    // 设置目标
-    d2dContext->SetTarget(surfaceBitmap.Get());
-
-    // 开始绘制
-    d2dContext->BeginDraw();
-
-    // 清除背景
-    d2dContext->Clear(D2D1::ColorF(D2D1::ColorF::LightGray, 1.0f));
-
-    d2dContext->DrawImage(commandList.Get(), D2D1_INTERPOLATION_MODE_LINEAR);
-
-    hr = d2dContext->EndDraw();
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("结束绘制失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-
-    hr = surfaceInterop->EndDraw();
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("结束表面interop绘制失败: HRESULT 0x%08X", hr);
-        return false;
-    }
-
-    // 更新视觉对象
-    // Ensure the root visual uses the updated drawing surface. Create or update a surface brush
-    // that is bound to our drawingSurface and set it on the visual.
-    if (rootVisual && compositor && drawingSurface) {
-        ComPtr<ABI::Windows::UI::Composition::ICompositionSurfaceBrush> brush;
-        HRESULT hr = compositor->CreateSurfaceBrush(&brush);
-        if (SUCCEEDED(hr) && brush) {
-            // Attach the updated drawing surface to the brush so composition shows our rendered content
-            ComPtr<ABI::Windows::UI::Composition::ICompositionSurface> surface;
-            HRESULT hrSurface = drawingSurface.As(&surface);
-            if (SUCCEEDED(hrSurface)) {
-                brush->put_Surface(surface.Get());
-            }
-            ComPtr<ABI::Windows::UI::Composition::ICompositionBrush> brushGeneric;
-            hr = brush.As(&brushGeneric);
-            if (SUCCEEDED(hr) && brushGeneric) {
-                rootVisual->put_Brush(brushGeneric.Get());
-            }
+    // 呈现交换链
+    if (dxgiSwapChain) {
+        hr = dxgiSwapChain->Present(vsyncEnabled ? 1 : 0, 0);
+        if (FAILED(hr) && hr != DXGI_ERROR_DEVICE_REMOVED && hr != DXGI_ERROR_DEVICE_RESET) {
+            LOG_ERROR_FMT("呈现交换链失败: HRESULT 0x%08X", hr);
+            return false;
         }
     }
 
     CONTEXT_DRAW_LOG_TRACE("绘制操作成功结束");
     return true;
 }
-
 
 bool WinRTGraphicsContext::Resize(UINT newWidth, UINT newHeight) {
     LOG_INFO_FMT("Resizing graphics context to %u x %u", newWidth, newHeight);
@@ -494,9 +484,46 @@ bool WinRTGraphicsContext::Resize(UINT newWidth, UINT newHeight) {
         width = newWidth;
         height = newHeight;
         
-        if (!CreateDrawingSurface()) {
-            LOG_ERROR("Failed to create drawing surface during resize");
-            return false;
+        // 调整交换链大小
+        if (dxgiSwapChain) {
+            // 释放资源
+            backBufferBitmap = nullptr;
+            
+            // 调整交换链大小
+            HRESULT hr = dxgiSwapChain->ResizeBuffers(
+                2, // 保持与创建时相同的缓冲区数量
+                width,
+                height,
+                DXGI_FORMAT_B8G8R8A8_UNORM,
+                vsyncEnabled ? DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH : 0
+            );
+            if (FAILED(hr)) {
+                LOG_ERROR_FMT("调整交换链大小失败: HRESULT 0x%08X", hr);
+                return false;
+            }
+            
+            // 重新创建后备缓冲区位图
+            ComPtr<IDXGISurface> dxgiSurface;
+            hr = dxgiSwapChain->GetBuffer(0, __uuidof(IDXGISurface), &dxgiSurface);
+            if (FAILED(hr)) {
+                LOG_ERROR_FMT("获取交换链缓冲区失败: HRESULT 0x%08X", hr);
+                return false;
+            }
+            
+            D2D1_BITMAP_PROPERTIES1 bitmapProperties = D2D1::BitmapProperties1(
+                D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+                D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE),
+                96.0f, 96.0f // DPI
+            );
+            
+            hr = d2dContext->CreateBitmapFromDxgiSurface(dxgiSurface.Get(), bitmapProperties, &backBufferBitmap);
+            if (FAILED(hr)) {
+                LOG_ERROR_FMT("创建后备缓冲区位图失败: HRESULT 0x%08X", hr);
+                return false;
+            }
+            
+            // 设置D2D目标
+            d2dContext->SetTarget(backBufferBitmap.Get());
         }
         
         if (rootVisual) {

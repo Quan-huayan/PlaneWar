@@ -3,59 +3,65 @@ module;
 
 #include "pch.h"
 
-export module Framework.ErrorCodes;
+export module Framework.Tools.ErrorCodes;
 
-// 错误码定义
+/// <summary>
+/// 错误码枚举，定义了系统中可能出现的各种错误类型
+/// </summary>
 export enum class ErrorCode {
     // 成功
     Success = 0,
     
     // 通用错误
-    UnknownError,
-    InvalidArgument,
-    NullPointer,
-    OutOfBounds,
+    UnknownError,      ///< 未知错误
+    InvalidArgument,   ///< 无效参数
+    NullPointer,       ///< 空指针
+    OutOfBounds,       ///< 越界访问
     
     // 组件相关错误
-    ComponentRegistrationFailed,
-    ComponentTypeNotFound,
-    ComponentAddFailed,
-    ComponentRemoveFailed,
-    ComponentGetFailed,
+    ComponentRegistrationFailed, ///< 组件注册失败
+    ComponentTypeNotFound,       ///< 组件类型未找到
+    ComponentAddFailed,          ///< 组件添加失败
+    ComponentRemoveFailed,       ///< 组件移除失败
+    ComponentGetFailed,          ///< 组件获取失败
     
     // 实体相关错误
-    EntityInvalid,
-    EntityCreationFailed,
-    EntityDestructionFailed,
+    EntityInvalid,               ///< 无效实体
+    EntityCreationFailed,        ///< 实体创建失败
+    EntityDestructionFailed,     ///< 实体销毁失败
     
     // 系统相关错误
-    SystemRegistrationFailed,
-    SystemInitializationFailed,
-    SystemUpdateFailed,
+    SystemRegistrationFailed,    ///< 系统注册失败
+    SystemInitializationFailed,  ///< 系统初始化失败
+    SystemUpdateFailed,          ///< 系统更新失败
     
     // 事件相关错误
-    EventSubscriptionFailed,
-    EventUnsubscriptionFailed,
-    EventCreationFailed,
-    EventEmissionFailed,
-    EventProcessingFailed,
+    EventSubscriptionFailed,     ///< 事件订阅失败
+    EventUnsubscriptionFailed,   ///< 事件取消订阅失败
+    EventCreationFailed,         ///< 事件创建失败
+    EventEmissionFailed,         ///< 事件发送失败
+    EventProcessingFailed,       ///< 事件处理失败
     
     // 资源相关错误
-    ResourceLoadFailed,
-    ResourceNotFound,
-    ResourceCreationFailed,
+    ResourceLoadFailed,          ///< 资源加载失败
+    ResourceNotFound,            ///< 资源未找到
+    ResourceCreationFailed,      ///< 资源创建失败
     
     // 图形相关错误
-    GraphicsInitializationFailed,
-    GraphicsRenderFailed,
+    GraphicsInitializationFailed, ///< 图形初始化失败
+    GraphicsRenderFailed,         ///< 图形渲染失败
     
     // 配置相关错误
-    ConfigLoadFailed,
-    ConfigParseFailed,
-    ConfigValueNotFound,
+    ConfigLoadFailed,             ///< 配置加载失败
+    ConfigParseFailed,            ///< 配置解析失败
+    ConfigValueNotFound,          ///< 配置值未找到
 };
 
-// 错误码转字符串
+/// <summary>
+/// 将错误码转换为可读的字符串
+/// </summary>
+/// <param name="code">错误码</param>
+/// <returns>错误信息字符串</returns>
 export inline std::string ErrorCodeToString(ErrorCode code) {
     switch (code) {
     case ErrorCode::Success: return "Success";

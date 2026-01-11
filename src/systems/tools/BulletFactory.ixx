@@ -129,13 +129,19 @@ GameObject BulletFactory::CreateBasicLaser(
 ) {
     if (!scene) return GameObject{0};
     
-    auto bullet = scene->CreateSprite("Laser", ColorF::FromRGB(0, 255, 0), 20, 5);
+    auto bullet = scene->CreateSprite("Laser", ColorF::FromRGB(255, 255, 255), 20, 5);
     if (!bullet) return GameObject{0};
     
     auto bulletTransform = bullet.GetComponent<TransformComponent>();
     auto bulletPhysics = bullet.AddComponent<PhysicsComponent>();
     auto bulletComp = bullet.AddComponent<BulletComponent>();
     auto bulletCollision = bullet.AddComponent<CollisionComponent>();
+    auto sprite = bullet.GetComponent<SpriteComponent>();
+    
+    if (sprite) {
+        // 使用资源管理器加载精灵
+        sprite->SetAsset("Laser");
+    }
     
     if (!bulletTransform || !bulletPhysics || !bulletComp || !bulletCollision) {
         // 如果组件创建失败，销毁实体
@@ -174,13 +180,19 @@ void BulletFactory::CreateSpreadLaser(
     
     for (int i = -1; i <= 1; ++i) {
         float angle = rotation + (i * 15.0f);
-        auto bullet = scene->CreateSprite("SpreadLaser", ColorF::FromRGB(0, 255, 255), 5, 15);
+        auto bullet = scene->CreateSprite("SpreadLaser", ColorF::FromRGB(255, 255, 255), 5, 15);
         if (!bullet) continue;
         
         auto bulletTransform = bullet.GetComponent<TransformComponent>();
         auto bulletPhysics = bullet.AddComponent<PhysicsComponent>();
         auto bulletComp = bullet.AddComponent<BulletComponent>();
         auto bulletCollision = bullet.AddComponent<CollisionComponent>();
+        auto sprite = bullet.GetComponent<SpriteComponent>();
+        
+        if (sprite) {
+            // 使用资源管理器加载精灵
+            sprite->SetAsset("SpreadLaser");
+        }
         
         if (!bulletTransform || !bulletPhysics || !bulletComp || !bulletCollision) {
             ECS::GetCoordinator().DestroyEntity(bullet);
@@ -213,13 +225,19 @@ GameObject BulletFactory::CreateMissile(
 ) {
     if (!scene) return GameObject{0};
     
-    auto missile = scene->CreateSprite("Missile", ColorF::FromRGB(255, 100, 0), 8, 25);
+    auto missile = scene->CreateSprite("Missile", ColorF::FromRGB(255, 255, 255), 8, 25);
     if (!missile) return GameObject{0};
     
     auto missileTransform = missile.GetComponent<TransformComponent>();
     auto missilePhysics = missile.AddComponent<PhysicsComponent>();
     auto missileComp = missile.AddComponent<MissileComponent>();
     auto missileCollision = missile.AddComponent<CollisionComponent>();
+    auto sprite = missile.GetComponent<SpriteComponent>();
+    
+    if (sprite) {
+        // 使用资源管理器加载精灵
+        sprite->SetAsset("Missile");
+    }
     
     if (!missileTransform || !missilePhysics || !missileComp || !missileCollision) {
         ECS::GetCoordinator().DestroyEntity(missile);
@@ -255,13 +273,19 @@ GameObject BulletFactory::CreatePiercingBullet(
 ) {
     if (!scene) return GameObject{0};
     
-    auto bullet = scene->CreateSprite("PiercingBullet", ColorF::FromRGB(255, 255, 0), 20, 5);
+    auto bullet = scene->CreateSprite("PiercingBullet", ColorF::FromRGB(255, 255, 255), 20, 5);
     if (!bullet) return GameObject{0};
     
     auto bulletTransform = bullet.GetComponent<TransformComponent>();
     auto bulletPhysics = bullet.AddComponent<PhysicsComponent>();
     auto bulletComp = bullet.AddComponent<BulletComponent>();
     auto bulletCollision = bullet.AddComponent<CollisionComponent>();
+    auto sprite = bullet.GetComponent<SpriteComponent>();
+    
+    if (sprite) {
+        // 使用资源管理器加载精灵
+        sprite->SetAsset("PiercingBullet");
+    }
     
     if (!bulletTransform || !bulletPhysics || !bulletComp || !bulletCollision) {
         ECS::GetCoordinator().DestroyEntity(bullet);
@@ -300,13 +324,19 @@ GameObject BulletFactory::CreateExplosiveBullet(
 ) {
     if (!scene) return GameObject{0};
     
-    auto bullet = scene->CreateSprite("ExplosiveBullet", ColorF::FromRGB(255, 0, 0), 10, 10);
+    auto bullet = scene->CreateSprite("ExplosiveBullet", ColorF::FromRGB(255, 255, 255), 10, 10);
     if (!bullet) return GameObject{0};
     
     auto bulletTransform = bullet.GetComponent<TransformComponent>();
     auto bulletPhysics = bullet.AddComponent<PhysicsComponent>();
     auto bulletComp = bullet.AddComponent<BulletComponent>();
     auto bulletCollision = bullet.AddComponent<CollisionComponent>();
+    auto sprite = bullet.GetComponent<SpriteComponent>();
+    
+    if (sprite) {
+        // 使用资源管理器加载精灵
+        sprite->SetAsset("ExplosiveBullet");
+    }
     
     if (!bulletTransform || !bulletPhysics || !bulletComp || !bulletCollision) {
         ECS::GetCoordinator().DestroyEntity(bullet);
@@ -344,13 +374,19 @@ GameObject BulletFactory::CreateHomingBullet(
 ) {
     if (!scene) return GameObject{0};
     
-    auto bullet = scene->CreateSprite("HomingBullet", ColorF::FromRGB(128, 0, 255), 8, 8);
+    auto bullet = scene->CreateSprite("HomingBullet", ColorF::FromRGB(255, 255, 255), 8, 8);
     if (!bullet) return GameObject{0};
     
     auto bulletTransform = bullet.GetComponent<TransformComponent>();
     auto bulletPhysics = bullet.AddComponent<PhysicsComponent>();
     auto bulletComp = bullet.AddComponent<BulletComponent>();
     auto bulletCollision = bullet.AddComponent<CollisionComponent>();
+    auto sprite = bullet.GetComponent<SpriteComponent>();
+    
+    if (sprite) {
+        // 使用资源管理器加载精灵
+        sprite->SetAsset("HomingBullet");
+    }
     
     if (!bulletTransform || !bulletPhysics || !bulletComp || !bulletCollision) {
         ECS::GetCoordinator().DestroyEntity(bullet);

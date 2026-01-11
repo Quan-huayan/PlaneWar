@@ -19,6 +19,13 @@ public:
         RenderExplosions(context, coordinator);
         RenderParticleEffects(context, coordinator);
         RenderFlashEffects(context, coordinator);
+        
+        // 渲染子视图
+        for (auto& child : GetChildren()) {
+            if (child->IsVisible()) {
+                child->Render(context, coordinator);
+            }
+        }
     }
     
 private:

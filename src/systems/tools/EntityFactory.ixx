@@ -8,6 +8,7 @@ import Utils;
 import Framework;
 import Framework.Scene;
 import Framework.GameObject;
+import Framework.ResourceManager;
 import StarSurvivor.Components.TransformComponent;
 import StarSurvivor.Components.PropertyComponent;
 import StarSurvivor.Components.WeaponComponent;
@@ -23,7 +24,7 @@ public:
     static GameObject CreateEnemy(
         Scene* scene,
         const std::string& name,
-        const ColorF& color,
+        const std::string& spriteName,
         float width,
         float height,
         float x,
@@ -34,7 +35,7 @@ public:
         float fireRate,
         int score
     ) {
-        auto enemy = scene->CreateSprite(name, color, width, height);
+        auto enemy = scene->CreateSprite(name, ColorF::FromRGB(255, 255, 255), width, height);
         
         if (enemy) {
             auto enemyTransform = enemy.GetComponent<TransformComponent>();
@@ -43,6 +44,12 @@ public:
             auto physics = enemy.AddComponent<PhysicsComponent>();
             auto collision = enemy.AddComponent<CollisionComponent>();
             auto enemyComp = enemy.AddScriptComponent<EnemyComponent>(type, score);
+            auto sprite = enemy.GetComponent<SpriteComponent>();
+            
+            if (sprite) {
+                // 使用资源管理器加载精灵
+                sprite->SetAsset(spriteName);
+            }
             
             if (enemyTransform) {
                 enemyTransform->SetPosition({x, y});
@@ -61,7 +68,6 @@ public:
 
             if (collision) {
                 collision->shapeType = CollisionComponent::ShapeType::Rectangle;
-                auto sprite = enemy.GetComponent<SpriteComponent>();
                 if (sprite) {
                     collision->size = sprite->GetSize();
                 }
@@ -77,7 +83,7 @@ public:
         float x,
         float y
     ) {
-        auto enemy = scene->CreateSprite("EliteEnemy", ColorF::FromRGB(255, 100, 0), 48, 48);
+        auto enemy = scene->CreateSprite("EliteEnemy", ColorF::FromRGB(255, 255, 255), 48, 48);
         
         if (enemy) {
             auto enemyTransform = enemy.GetComponent<TransformComponent>();
@@ -86,6 +92,12 @@ public:
             auto physics = enemy.AddComponent<PhysicsComponent>();
             auto collision = enemy.AddComponent<CollisionComponent>();
             auto enemyComp = enemy.AddScriptComponent<EnemyComponent>(EnemyComponent::EnemyType::Destroyer, 100);
+            auto sprite = enemy.GetComponent<SpriteComponent>();
+            
+            if (sprite) {
+                // 使用资源管理器加载精灵
+                sprite->SetAsset("EliteEnemy");
+            }
             
             if (enemyTransform) {
                 enemyTransform->SetPosition({x, y});
@@ -108,7 +120,6 @@ public:
 
             if (collision) {
                 collision->shapeType = CollisionComponent::ShapeType::Rectangle;
-                auto sprite = enemy.GetComponent<SpriteComponent>();
                 if (sprite) {
                     collision->size = sprite->GetSize();
                 }
@@ -124,7 +135,7 @@ public:
         float x,
         float y
     ) {
-        auto boss = scene->CreateSprite("Boss", ColorF::FromRGB(255, 0, 100), 100, 100);
+        auto boss = scene->CreateSprite("Boss", ColorF::FromRGB(255, 255, 255), 100, 100);
         
         if (boss) {
             auto bossTransform = boss.GetComponent<TransformComponent>();
@@ -132,6 +143,12 @@ public:
             auto weapon = boss.AddComponent<WeaponComponent>();
             auto physics = boss.AddComponent<PhysicsComponent>();
             auto collision = boss.AddComponent<CollisionComponent>();
+            auto sprite = boss.GetComponent<SpriteComponent>();
+            
+            if (sprite) {
+                // 使用资源管理器加载精灵
+                sprite->SetAsset("Boss");
+            }
             
             if (bossTransform) {
                 bossTransform->SetPosition({x, y});
@@ -155,5 +172,15 @@ public:
         }
         
         return boss;
+    }
+    
+    // 预加载敌人资源
+    static void PreloadEnemyResources() {
+        auto& resourceManager = ResourceManager::GetInstance();
+        
+        // 创建敌人颜色资源（作为占位符，实际应该加载图片）
+        resourceManager.CreateColorResource(ColorF::FromRGB(255, 0, 0), "Enemy");
+        resourceManager.CreateColorResource(ColorF::FromRGB(255, 100, 0), "EliteEnemy");
+        resourceManager.CreateColorResource(ColorF::FromRGB(255, 0, 100), "Boss");
     }
 };

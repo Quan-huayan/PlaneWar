@@ -15,7 +15,6 @@ import StarSurvivor.Components.PhysicsComponent;
 import StarSurvivor.Components.NodeComponent;
 import StarSurvivor.Events;
 
-
 // 场景类
 bool Scene::BaseInitialize()
 {

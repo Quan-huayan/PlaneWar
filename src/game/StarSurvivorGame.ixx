@@ -33,6 +33,7 @@ import StarSurvivor.Components.GameStateComponent;
 import StarSurvivor.Components.EnemyComponent;
 import StarSurvivor.Components.BulletComponent;
 import StarSurvivor.Components.MissileComponent;
+import StarSurvivor.Components.AudioComponent;
 
 export class StarSurvivorGame : public Game {
 public:
@@ -59,6 +60,11 @@ public:
         coordinator.RegisterComponent<PlayerShipComponent>();
 
         InitializeSystems();
+        
+        // 初始化背景音乐
+        backgroundMusic = std::make_shared<MusicComponent>(L"assets/audio/background_music.wav");
+        backgroundMusic->SetVolume(0.3f);
+        backgroundMusic->Play(true); // 循环播放
         
         // 创建场景
         CreateScenes();
@@ -143,4 +149,7 @@ private:
     std::shared_ptr<UISystem> uiSystem;
     std::shared_ptr<PickupSystem> pickupSystem;
     std::shared_ptr<EffectSystem> effectSystem;
+    
+    // 音频组件
+    std::shared_ptr<MusicComponent> backgroundMusic;
 };

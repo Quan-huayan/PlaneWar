@@ -1,0 +1,141 @@
+export module StarSurvivor.Components.TrackBulletScriptComponent;
+
+import <string>;
+import <memory>;
+
+import Framework;
+import StarSurvivor.Components.ScriptComponent;
+import StarSurvivor.Components.TransformComponent;
+import StarSurvivor.Components.PhysicsComponent;
+import StarSurvivor.Components.BulletComponent;
+
+// 子弹跟踪组件
+export class TrackBulletComponent : public ScriptComponent {
+public:
+    constexpr std::string GetName() const override { return "TrackBullet"; }
+    
+    void Start() override {
+        // 初始化跟踪状态
+        trackRange = 300.0f; // 跟踪范围
+        turnSpeed = 5.0f; // 转向速度
+        targetEntity = nullptr;
+    }
+    
+    void Update(float deltaTime) override {
+        if (!entity.lock()) return;
+        
+        // 获取子弹的变换组件和物理组件
+        auto transform = GetComponent<TransformComponent>();
+        auto physics = GetComponent<PhysicsComponent>();
+        if (!transform || !physics) return;
+        
+        // 如果没有目标，寻找目标
+        if (!targetEntity || !targetEntity.lock()) {
+            FindTarget();
+        }
+        
+        // 跟踪目标
+        if (auto target = targetEntity.lock()) {
+            TrackTarget(target, transform, physics, deltaTime);
+        }
+    }
+    
+    // 设置跟踪范围
+    void SetTrackRange(float range) {
+        trackRange = range;
+    }
+    
+    // 设置转向速度
+    void SetTurnSpeed(float speed) {
+        turnSpeed = speed;
+    }
+    
+private:
+    // 寻找目标
+    void FindTarget() {
+        auto& coordinator = ECS::GetCoordinator();
+        auto bullet = GetComponent<BulletComponent>();
+        if (!bullet) return;
+        
+        // 获取所有敌方实体（这里简化处理，实际应该根据子弹类型判断目标）
+        // 注意：这里需要根据实际的敌人组件类型进行修改
+        auto enemyEntities = coordinator.GetEntitiesWithComponents<TransformComponent>();
+        
+        float closestDistance = trackRange;
+        std::shared_ptr<ECS::Entity> closestEnemy = nullptr;
+        
+        auto transform = GetComponent<TransformComponent>();
+        if (!transform) return;
+        
+        // 寻找最近的敌人
+        for (auto enemy : enemyEntities) {
+            auto enemyTransform = enemy->GetComponent<TransformComponent>();
+            if (!enemyTransform) continue;
+            
+            // 计算距离
+            float distance = sqrt(pow(enemyTransform->position.x - transform->position.x, 2) + 
+                                 pow(enemyTransform->position.y - transform->position.y, 2));
+            
+            // 找到最近的敌人
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestEnemy = enemy;
+            }
+        }
+        
+        // 设置目标
+        if (closestEnemy) {
+            targetEntity = closestEnemy;
+        }
+    }
+    
+    // 跟踪目标
+    void TrackTarget(std::shared_ptr<ECS::Entity> target, 
+                    std::shared_ptr<TransformComponent> bulletTransform, 
+                    std::shared_ptr<PhysicsComponent> bulletPhysics, 
+                    float deltaTime) {
+        // 获取目标的变换组件
+        auto targetTransform = target->GetComponent<TransformComponent>();
+        if (!targetTransform) return;
+        
+        // 计算到目标的方向向量
+        float dx = targetTransform->position.x - bulletTransform->position.x;
+        float dy = targetTransform->position.y - bulletTransform->position.y;
+        float distance = sqrt(dx * dx + dy * dy);
+        
+        // 如果目标在跟踪范围内，调整子弹方向
+        if (distance < trackRange) {
+            // 计算目标方向的角度
+            float targetAngle = atan2(dy, dx);
+            
+            // 计算当前子弹方向的角度
+            float currentAngle = atan2(bulletPhysics->velocity.y, bulletPhysics->velocity.x);
+            
+            // 计算角度差
+            float angleDiff = targetAngle - currentAngle;
+            
+            // 归一化角度差到 [-π, π]
+            while (angleDiff > M_PI) angleDiff -= 2 * M_PI;
+            while (angleDiff < -M_PI) angleDiff += 2 * M_PI;
+            
+            // 限制转向速度
+            float maxTurn = turnSpeed * deltaTime;
+            angleDiff = std::max(-maxTurn, std::min(maxTurn, angleDiff));
+            
+            // 计算新的角度
+            float newAngle = currentAngle + angleDiff;
+            
+            // 计算子弹速度大小
+            float speed = sqrt(bulletPhysics->velocity.x * bulletPhysics->velocity.x + 
+                              bulletPhysics->velocity.y * bulletPhysics->velocity.y);
+            
+            // 设置新的速度方向
+            bulletPhysics->velocity.x = cos(newAngle) * speed;
+            bulletPhysics->velocity.y = sin(newAngle) * speed;
+        }
+    }
+    
+    float trackRange = 300.0f; // 跟踪范围
+    float turnSpeed = 5.0f; // 转向速度
+    std::weak_ptr<ECS::Entity> targetEntity; // 目标实体
+};

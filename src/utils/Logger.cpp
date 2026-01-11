@@ -91,29 +91,30 @@ FileLogSink::FileLogSink(const std::string& filePath) : filePath_(filePath) {
         std::filesystem::create_directories(path.parent_path());
     }
     
-    fileStream_.open(filePath, std::ios::out | std::ios::app);
-    if (!fileStream_.is_open()) {
+    // 使用C方法打开文件
+    fileStream_ = fopen(filePath.c_str(), "a+");
+    if (!fileStream_) {
         std::cerr << "Failed to open log file: " << filePath << std::endl;
     }
 }
 
 FileLogSink::~FileLogSink() {
-    if (fileStream_.is_open()) {
-        fileStream_.close();
+    if (fileStream_) {
+        fclose(fileStream_);
     }
 }
 
 void FileLogSink::Write(const LogMessage& message) {
     std::scoped_lock<std::mutex> lock(mutex_);
-    if (fileStream_.is_open()) {
-        fileStream_.write(message.ToString().c_str(), message.ToString().size());
-        fileStream_.write("\n", 1);
+    if (fileStream_) {
+        std::string logLine = message.ToString() + "\n";
+        fwrite(logLine.c_str(), 1, logLine.size(), fileStream_);
     }
 }
 
 void FileLogSink::Flush() {
-    if (fileStream_.is_open()) {
-        fileStream_.flush();
+    if (fileStream_) {
+        fflush(fileStream_);
     }
 }
 
@@ -132,8 +133,8 @@ RollingFileLogSink::RollingFileLogSink(const std::string& basePath, size_t maxFi
 }
 
 RollingFileLogSink::~RollingFileLogSink() {
-    if (fileStream_.is_open()) {
-        fileStream_.close();
+    if (fileStream_) {
+        fclose(fileStream_);
     }
 }
 
@@ -143,23 +144,24 @@ void RollingFileLogSink::Write(const LogMessage& message) {
     // 检查是否需要滚动
     RollFileIfNeeded();
     
-    if (fileStream_.is_open()) {
+    if (fileStream_) {
         std::string logLine = message.ToString() + "\n";
-        fileStream_ << logLine;
-        currentFileSize_ += logLine.length();
+        size_t written = fwrite(logLine.c_str(), 1, logLine.size(), fileStream_);
+        currentFileSize_ += written;
     }
 }
 
 void RollingFileLogSink::Flush() {
-    if (fileStream_.is_open()) {
-        fileStream_.flush();
+    if (fileStream_) {
+        fflush(fileStream_);
     }
 }
 
 void RollingFileLogSink::RollFileIfNeeded() {
-    if (!fileStream_.is_open() || currentFileSize_ >= maxFileSize_) {
-        if (fileStream_.is_open()) {
-            fileStream_.close();
+    if (!fileStream_ || currentFileSize_ >= maxFileSize_) {
+        if (fileStream_) {
+            fclose(fileStream_);
+            fileStream_ = nullptr;
         }
         
         // 删除最旧的文件
@@ -186,10 +188,10 @@ void RollingFileLogSink::RollFileIfNeeded() {
         
         // 创建新文件
         std::string newFile = GetCurrentFileName();
-        fileStream_.open(newFile, std::ios::out | std::ios::trunc);
+        fileStream_ = fopen(newFile.c_str(), "w+");
         currentFileSize_ = 0;
         
-        if (!fileStream_.is_open()) {
+        if (!fileStream_) {
             std::cerr << "Failed to open log file: " << newFile << std::endl;
         }
     }

@@ -183,11 +183,14 @@ public:
 
     void OnMouseMove(int x, int y) {
         SetMousePosition(static_cast<float>(x), static_cast<float>(y));
+        ECS::GetCoordinator().GetEventManager().Emit<MouseMoveEvent>(ECS::INVALID_ENTITY_ID, x, y);
     }
 
     void OnMouseDown(int x, int y, int button) {
         INPUT_SYSTEM_LOG_TRACE("Mouse Button Down: " + std::to_string(button) + " at (" + std::to_string(x) + ", " + std::to_string(y) + ")");
         SetMousePosition(static_cast<float>(x), static_cast<float>(y));
+        // 触发鼠标单击事件
+        if(inputState.mouse.buttons[button] != true) ECS::GetCoordinator().GetEventManager().Emit<MouseClickEvent>(ECS::INVALID_ENTITY_ID, x, y, button);
         SetMouseButton(button, true);
     }
 

@@ -21,7 +21,7 @@ export class EntityDestroyedEvent : public ECS::Event {
 public:
     EntityDestroyedEvent() {}
 
-    constexpr std::string GetName() const override { return "EntityDestoryedEvent"; }
+    constexpr std::string GetName() const override { return "EntityDestroyedEvent"; }
 };
 
 // 游戏开始事件
@@ -49,7 +49,7 @@ public:
     int score;
     
     GameOverEvent(int finalScore) : score(finalScore) {}
-
+    
     constexpr std::string GetName() const override { return "GameOverEvent"; }
 };
 
@@ -59,6 +59,14 @@ public:
     GameResetEvent() {}
 
     constexpr std::string GetName() const override { return "GameResetEvent"; }
+};
+
+// 返回主菜单事件
+export class ReturnToMainMenuEvent : public ECS::Event {
+public:
+    ReturnToMainMenuEvent() {}
+    
+    constexpr std::string GetName() const override { return "ReturnToMainMenuEvent"; }
 };
 
 // 选择升级事件
@@ -103,15 +111,25 @@ public:
 };
 
 // 鼠标按下事件
-export class MousePressEvent : public ECS::Event {
+export class MouseClickEvent : public ECS::Event {
 public:
     int x;
     int y;
     int button;
     
-    MousePressEvent(int mouseX, int mouseY, int mouseButton) : x(mouseX), y(mouseY), button(mouseButton) {}
+    MouseClickEvent(int mouseX, int mouseY, int mouseButton) : x(mouseX), y(mouseY), button(mouseButton) {}
 
-    constexpr std::string GetName() const override { return "MousePressEvent"; }
+    constexpr std::string GetName() const override { return "MouseClickEvent"; }
+};
+
+export class MouseMoveEvent : public ECS::Event {
+public:
+    int x;
+    int y;
+    
+    MouseMoveEvent(int mouseX, int mouseY) : x(mouseX), y(mouseY) {}
+
+    constexpr std::string GetName() const override { return "MouseMoveEvent"; }
 };
 
 // 鼠标移入事件
@@ -142,5 +160,5 @@ public:
     WinRTGraphicsContext *context;
     RenderPrepareEvent(WinRTGraphicsContext *p) : context(p) {}
     
-    constexpr std::string GetName() const override { return "RenderPrepare"; }
+    constexpr std::string GetName() const override { return "RenderPrepareEvent"; }
 };

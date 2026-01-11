@@ -11,7 +11,7 @@ import <sstream>;
 import <vector>;
 import <functional>;
 import <iostream>;
-import <fstream>;
+import <cstdio>;
 import <filesystem>;
 
 import Utils;
@@ -68,7 +68,7 @@ public:
     
 private:
     std::string filePath_;
-    std::ofstream fileStream_;
+    FILE* fileStream_ = nullptr;
     std::mutex mutex_;
 };
 
@@ -88,7 +88,7 @@ private:
     std::string basePath_;
     size_t maxFileSize_;
     int maxFiles_;
-    std::ofstream fileStream_;
+    FILE* fileStream_ = nullptr;
     std::mutex mutex_;
     size_t currentFileSize_ = 0;
 };

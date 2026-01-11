@@ -11,12 +11,15 @@ export class HUDView : public BaseView {
 public:
     // 初始化视图
     void Initialize() override {
-        // 初始化逻辑
+        // 初始大小设置
+        SetSize({800.0f, 600.0f});
     }
     
     // 渲染视图
     void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
+        
+        float windowWidth = GetSize().width;
         
         // 获取游戏状态
         auto gameManager = coordinator.GetSystemManager().GetSystem<GameManagerSystem>();
@@ -26,17 +29,17 @@ public:
         if (gameState) {
             // 绘制分数
             std::wstring scoreText = L"Score: " + std::to_wstring(static_cast<int>(gameState->score));
-            context->DrawText(scoreText, PointF(WINDOW_WIDTH - 150.0f, 20.0f), ColorF::FromRGB(255, 255, 255), 24.0f);
+            context->DrawText(scoreText, PointF(windowWidth - 150.0f, 20.0f), ColorF::FromRGB(255, 255, 255), 24.0f);
             
             // 绘制游戏时间
             int minutes = static_cast<int>(gameState->gameTime / 60.0f);
             int seconds = static_cast<int>(gameState->gameTime) % 60;
             std::wstring timeText = L"Time: " + std::to_wstring(minutes) + L":" + (seconds < 10 ? L"0" : L"") + std::to_wstring(seconds);
-            context->DrawText(timeText, PointF(WINDOW_WIDTH - 150.0f, 50.0f), ColorF::FromRGB(255, 255, 255), 24.0f);
+            context->DrawText(timeText, PointF(windowWidth - 150.0f, 50.0f), ColorF::FromRGB(255, 255, 255), 24.0f);
             
             // 绘制难度
             std::wstring difficultyText = L"Difficulty: " + std::to_wstring(static_cast<int>(gameState->difficulty * 100)) + L"%";
-            context->DrawText(difficultyText, PointF(WINDOW_WIDTH - 150.0f, 80.0f), ColorF::FromRGB(255, 255, 255), 24.0f);
+            context->DrawText(difficultyText, PointF(windowWidth - 150.0f, 80.0f), ColorF::FromRGB(255, 255, 255), 24.0f);
         }
         
         // 绘制玩家信息HUD
@@ -89,6 +92,7 @@ public:
             }
         }
         
+        BaseView::Render(context, coordinator);
         // 这里可以添加更多HUD元素，比如：
         // - 武器信息
         // - 技能冷却
@@ -100,5 +104,11 @@ public:
     // 更新视图
     void Update(float deltaTime) override {
         // 更新逻辑
+    }
+    
+    // 窗口大小变化处理
+    void Resize(int width, int height) override {
+        SetPosition({0.0f, 0.0f});
+        SetSize({(float)width, (float)height});
     }
 };

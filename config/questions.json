@@ -1,0 +1,112 @@
+{
+  "元素魔法": [
+    {
+      "id": "elemental_1",
+      "question": "下列哪种元素不属于基本元素？",
+      "answers": [
+        {
+          "text": "火",
+          "isCorrect": false,
+          "explanation": "火是基本元素之一。"
+        },
+        {
+          "text": "水",
+          "isCorrect": false,
+          "explanation": "水是基本元素之一。"
+        },
+        {
+          "text": "土",
+          "isCorrect": false,
+          "explanation": "土是基本元素之一。"
+        },
+        {
+          "text": "钢铁",
+          "isCorrect": true,
+          "explanation": "钢铁是由其他元素组成的合金，不是基本元素。"
+        }
+      ]
+    },
+    {
+      "id": "elemental_2",
+      "question": "元素魔法中，哪种元素通常与治疗相关？",
+      "answers": [
+        {
+          "text": "火",
+          "isCorrect": false,
+          "explanation": "火元素通常与攻击和破坏相关。"
+        },
+        {
+          "text": "水",
+          "isCorrect": true,
+          "explanation": "水元素通常与治疗和恢复相关。"
+        },
+        {
+          "text": "风",
+          "isCorrect": false,
+          "explanation": "风元素通常与速度和敏捷相关。"
+        },
+        {
+          "text": "土",
+          "isCorrect": false,
+          "explanation": "土元素通常与防御和稳定相关。"
+        }
+      ]
+    }
+  ],
+  "时空魔法": [
+    {
+      "id": "spacetime_1",
+      "question": "爱因斯坦的相对论主要研究什么？",
+      "answers": [
+        {
+          "text": "时间和空间的关系",
+          "isCorrect": true,
+          "explanation": "相对论主要研究时间和空间的相对性以及它们之间的关系。"
+        },
+        {
+          "text": "物质的结构",
+          "isCorrect": false,
+          "explanation": "物质的结构主要是量子力学研究的内容。"
+        },
+        {
+          "text": "宇宙的起源",
+          "isCorrect": false,
+          "explanation": "宇宙的起源主要是宇宙学研究的内容。"
+        },
+        {
+          "text": "生命的起源",
+          "isCorrect": false,
+          "explanation": "生命的起源主要是生物学研究的内容。"
+        }
+      ]
+    }
+  ],
+  "生命魔法": [
+    {
+      "id": "lifeforce_1",
+      "question": "生命的基本单位是什么？",
+      "answers": [
+        {
+          "text": "细胞",
+          "isCorrect": true,
+          "explanation": "细胞是生命的基本结构和功能单位。"
+        },
+        {
+          "text": "分子",
+          "isCorrect": false,
+          "explanation": "分子是构成物质的基本单位，但不是生命的基本单位。"
+        },
+        {
+          "text": "原子",
+          "isCorrect": false,
+          "explanation": "原子是构成分子的基本单位，但不是生命的基本单位。"
+        },
+        {
+          "text": "器官",
+          "isCorrect": false,
+          "explanation": "器官是由细胞组成的，不是生命的基本单位。"
+        }
+      ]
+    }
+  ]
+}

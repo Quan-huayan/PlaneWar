@@ -33,6 +33,15 @@ void UISystem::Initialize() {
     eventManager.Subscribe<GameOverEvent>([this](ECS::EntityID entityID, std::shared_ptr<GameOverEvent> event) {
         // 处理游戏结束事件
     });
+    
+    // 注册鼠标事件监听
+    eventManager.Subscribe<MouseClickEvent>([this](ECS::EntityID entityID, std::shared_ptr<MouseClickEvent> event) {
+        this->HandleMouseClick(static_cast<float>(event->x), static_cast<float>(event->y), event->button);
+    });
+    
+    eventManager.Subscribe<MouseMoveEvent>([this](ECS::EntityID entityID, std::shared_ptr<MouseMoveEvent> event){
+        this->HandleMouseMove(static_cast<float>(event->x), static_cast<float>(event->y));
+    });
 }
 
 void UISystem::Update(float deltaTime) {}
@@ -71,7 +80,7 @@ size_t UISystem::GetViewCount() const {
 }
 
 // 鼠标按下事件处理
-void UISystem::HandleMousePress(int x, int y, int button) {
+void UISystem::HandleMouseClick(float x, float y, int button) {
     auto& viewManager = ViewManager::GetInstance();
     auto& views = viewManager.GetAllViews();
     
@@ -80,18 +89,14 @@ void UISystem::HandleMousePress(int x, int y, int button) {
         if (viewInfo.view->IsVisible()) {
             if (viewInfo.view->ContainsPoint(x, y)) {
                 // 调用视图的鼠标按下处理方法
-                viewInfo.view->OnMousePress(x, y, button);
+                viewInfo.view->OnMouseClick(x, y, button);
             }
         }
     }
-    
-    // 触发鼠标按下事件
-    auto& eventManager = ECS::GetCoordinator().GetEventManager();
-    eventManager.Emit<MousePressEvent>(0, x, y, button);
 }
 
 // 鼠标移动事件处理
-void UISystem::HandleMouseMove(int x, int y) {
+void UISystem::HandleMouseMove(float x, float y) {
     auto& viewManager = ViewManager::GetInstance();
     auto& views = viewManager.GetAllViews();
     
@@ -112,19 +117,19 @@ void UISystem::HandleMouseMove(int x, int y) {
             // 鼠标离开当前视图
             currentMouseView->OnMouseLeave(x, y);
             auto& eventManager = ECS::GetCoordinator().GetEventManager();
-            eventManager.Emit<MouseLeaveEvent>(0, x, y);
+            eventManager.Emit<MouseLeaveEvent>(0, static_cast<int>(x), static_cast<int>(y));
         }
         if (newMouseView) {
             // 鼠标进入新视图
             newMouseView->OnMouseEnter(x, y);
             auto& eventManager = ECS::GetCoordinator().GetEventManager();
-            eventManager.Emit<MouseEnterEvent>(0, x, y);
+            eventManager.Emit<MouseEnterEvent>(0, static_cast<int>(x), static_cast<int>(y));
         }
         currentMouseView = newMouseView;
     }
 }
 
 // 鼠标释放事件处理
-void UISystem::HandleMouseRelease(int x, int y, int button) {
+void UISystem::HandleMouseRelease(float x, float y, int button) {
     // 暂时不需要实现
 }

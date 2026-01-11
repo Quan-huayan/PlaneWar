@@ -35,6 +35,13 @@ public:
         
         // 渲染Boss血条
         RenderBossHealthBars(context, coordinator, camera);
+        
+        // 渲染子视图
+        for (auto& child : GetChildren()) {
+            if (child->IsVisible()) {
+                child->Render(context, coordinator);
+            }
+        }
     }
     
 private:

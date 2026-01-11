@@ -31,7 +31,7 @@ public:
         }
     }
     
-    void Render(WinRTGraphicsContext* context, CameraComponent* camera) {
+    void Render(WinRTGraphicsContext* context, std::shared_ptr<CameraComponent> camera) {
         if (!context) return;
         
         // 获取所有需要渲染的实体

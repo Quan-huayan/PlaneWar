@@ -138,6 +138,35 @@ export struct PointF {
     float x, y;
     
     PointF(float x = 0, float y = 0) : x(x), y(y) {}
+    
+    // 加法运算符重载
+    PointF operator+(const PointF& other) const {
+        return PointF(x + other.x, y + other.y);
+    }
+    
+    // 复合赋值运算符重载
+    PointF& operator+=(const PointF& other) {
+        x += other.x;
+        y += other.y;
+        return *this;
+    }
+    
+    // 减法运算符重载
+    PointF operator-(const PointF& other) const {
+        return PointF(x - other.x, y - other.y);
+    }
+    
+    // 复合减法赋值运算符重载
+    PointF& operator-=(const PointF& other) {
+        x -= other.x;
+        y -= other.y;
+        return *this;
+    }
+    
+    // 点积方法
+    float Dot(const PointF& other) const {
+        return x * other.x + y * other.y;
+    }
 };
 
 // 矩形结构

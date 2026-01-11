@@ -430,6 +430,194 @@ public:
     virtual void Update(float deltaTime) = 0;
 };
 
+// 音频资源基类
+export class AudioResource : public Resource {
+public:
+    virtual bool Play() = 0;
+    virtual bool Pause() = 0;
+    virtual bool Stop() = 0;
+    virtual bool IsPlaying() const = 0;
+    
+    virtual bool SetVolume(float volume) = 0;
+    virtual float GetVolume() const = 0;
+    
+    virtual bool SetLooping(bool looping) = 0;
+    virtual bool IsLooping() const = 0;
+};
+
+// 音乐资源
+export class MusicResource : public AudioResource {
+public:
+    ResourceType GetType() const override { return ResourceType::Music; }
+    
+    bool Load() override {
+        if (path.empty()) {
+            state = ResourceState::Error;
+            return false;
+        }
+        
+        // 这里可以添加加载音乐文件的代码
+        state = ResourceState::Loaded;
+        memoryUsage = 0; // 实际内存使用需要根据音频文件大小计算
+        UpdateAccessTime();
+        return true;
+    }
+    
+    bool LoadFromMemory(const void* data, size_t size) override {
+        // 这里可以添加从内存加载音乐的代码
+        state = ResourceState::Loaded;
+        memoryUsage = size;
+        UpdateAccessTime();
+        return true;
+    }
+    
+    void Unload() override {
+        state = ResourceState::Unloaded;
+        memoryUsage = 0;
+    }
+    
+    bool Save(const std::string& filePath = "") override {
+        // 简化实现
+        return false;
+    }
+    
+    bool Play() override {
+        // 这里可以添加播放音乐的代码
+        return true;
+    }
+    
+    bool Pause() override {
+        // 这里可以添加暂停音乐的代码
+        return true;
+    }
+    
+    bool Stop() override {
+        // 这里可以添加停止音乐的代码
+        return true;
+    }
+    
+    bool IsPlaying() const override {
+        // 这里可以添加检查音乐是否正在播放的代码
+        return false;
+    }
+    
+    bool SetVolume(float volume) override {
+        this->volume = std::max(0.0f, std::min(1.0f, volume));
+        return true;
+    }
+    
+    float GetVolume() const override {
+        return volume;
+    }
+    
+    bool SetLooping(bool looping) override {
+        this->looping = looping;
+        return true;
+    }
+    
+    bool IsLooping() const override {
+        return looping;
+    }
+    
+    bool FadeIn(float duration) {
+        // 这里可以添加淡入效果的代码
+        return true;
+    }
+    
+    bool FadeOut(float duration) {
+        // 这里可以添加淡出效果的代码
+        return true;
+    }
+    
+private:
+    float volume = 1.0f;
+    bool looping = false;
+};
+
+// 音效资源
+export class SoundEffectResource : public AudioResource {
+public:
+    ResourceType GetType() const override { return ResourceType::Sound; }
+    
+    bool Load() override {
+        if (path.empty()) {
+            state = ResourceState::Error;
+            return false;
+        }
+        
+        // 这里可以添加加载音效文件的代码
+        state = ResourceState::Loaded;
+        memoryUsage = 0; // 实际内存使用需要根据音频文件大小计算
+        UpdateAccessTime();
+        return true;
+    }
+    
+    bool LoadFromMemory(const void* data, size_t size) override {
+        // 这里可以添加从内存加载音效的代码
+        state = ResourceState::Loaded;
+        memoryUsage = size;
+        UpdateAccessTime();
+        return true;
+    }
+    
+    void Unload() override {
+        state = ResourceState::Unloaded;
+        memoryUsage = 0;
+    }
+    
+    bool Save(const std::string& filePath = "") override {
+        // 简化实现
+        return false;
+    }
+    
+    bool Play() override {
+        // 这里可以添加播放音效的代码
+        return true;
+    }
+    
+    bool Pause() override {
+        // 这里可以添加暂停音效的代码
+        return true;
+    }
+    
+    bool Stop() override {
+        // 这里可以添加停止音效的代码
+        return true;
+    }
+    
+    bool IsPlaying() const override {
+        // 这里可以添加检查音效是否正在播放的代码
+        return false;
+    }
+    
+    bool SetVolume(float volume) override {
+        this->volume = std::max(0.0f, std::min(1.0f, volume));
+        return true;
+    }
+    
+    float GetVolume() const override {
+        return volume;
+    }
+    
+    bool SetLooping(bool looping) override {
+        this->looping = looping;
+        return true;
+    }
+    
+    bool IsLooping() const override {
+        return looping;
+    }
+    
+    bool PlayOneShot() {
+        // 这里可以添加播放一次性音效的代码
+        return true;
+    }
+    
+private:
+    float volume = 1.0f;
+    bool looping = false;
+};
+
 // 对话资源
 export class DialogueResource : public Resource {
 public:
@@ -1129,6 +1317,10 @@ private:
             return std::make_shared<BitmapResource>();
         case ResourceType::Dialogue:
             return std::make_shared<DialogueResource>();
+        case ResourceType::Sound:
+            return std::make_shared<SoundEffectResource>();
+        case ResourceType::Music:
+            return std::make_shared<MusicResource>();
         default:
             return nullptr;
         }

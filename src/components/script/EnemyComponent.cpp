@@ -8,6 +8,17 @@ void EnemyComponent::Start() {
     physics = GetComponent<PhysicsComponent>();
     weapon = GetComponent<WeaponComponent>();
     health = GetComponent<PropertyComponent>();
+    
+    // 初始化音效组件
+    shootSound = std::make_shared<SoundEffectComponent>(L"assets/audio/enemy_shoot.wav");
+    damageSound = std::make_shared<SoundEffectComponent>(L"assets/audio/enemy_damage.wav");
+    deathSound = std::make_shared<SoundEffectComponent>(L"assets/audio/enemy_death.wav");
+    
+    // 设置音效音量
+    shootSound->SetVolume(0.4f);
+    damageSound->SetVolume(0.6f);
+    deathSound->SetVolume(0.8f);
+    
     switch (enemyType) {
     case EnemyType::Scout: behavior = Behavior::Straight; moveSpeed = 200.0f; break;
     case EnemyType::Interceptor: behavior = Behavior::Chase; moveSpeed = 250.0f; break;
@@ -24,6 +35,8 @@ void EnemyComponent::Update(float deltaTime) {
     UpdateBehavior(deltaTime);
     if (weapon && weapon->CanShoot() && CanSeePlayer()) {
         weapon->Shoot(transform->GetScreenPosition(), transform->rotation);
+        // 播放射击音效
+        if (shootSound) shootSound->PlayOneShot();
     }
     stateTimer += deltaTime;
 }
@@ -91,4 +104,24 @@ bool EnemyComponent::CanSeePlayer() const {
     PointF enemyPos = transform->GetScreenPosition();
     float distance = std::sqrt(std::pow(playerPos.x - enemyPos.x,2) + std::pow(playerPos.y - enemyPos.y,2));
     return distance < sightRange;
+}
+
+void EnemyComponent::TakeDamage(float amount) {
+    if (!health || !health->HasProperty(PropertyType::Health)) return;
+    
+    health->ModifyCurrentValue(PropertyType::Health, -amount);
+    if (health->GetCurrentValue(PropertyType::Health) <= 0) {
+        Die();
+    } else {
+        // 播放受伤害音效
+        if (damageSound) damageSound->PlayOneShot();
+    }
+}
+
+void EnemyComponent::Die() {
+    isActive = false;
+    // 播放死亡音效
+    if (deathSound) deathSound->PlayOneShot();
+    
+    // 这里可以添加死亡动画和其他死亡效果
 }

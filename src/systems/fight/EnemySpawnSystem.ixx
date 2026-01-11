@@ -3,12 +3,14 @@ export module StarSurvivor.Systems.EnemySpawnSystem;
 
 import <memory>;
 import <vector>;
+import <map>;
 
 import Utils;
 import Framework;
 import Framework.Scene;
 import StarSurvivor.Components.GameStateComponent;
 import StarSurvivor.Components.EnemyComponent;
+import StarSurvivor.Systems.Tools.WaveGenerator;
 
 // 敌人生成系统
 export class EnemySpawnSystem : public ECS::System {
@@ -37,10 +39,23 @@ public:
     // 生成特殊波次
     void SpawnSpecialWave(WaveType waveType);
     
+    // 关卡相关方法
+    int GetCurrentLevel() const;
+    void SetCurrentLevel(int level);
+    
+    // 获取Boss行为字符串
+    std::string GetBossBehaviorStringForLevel(int level);
+    
+    // 波次生成相关方法
+    void InitializeWaveGenerator();
+    void SpawnWaveFromConfig(const WaveConfig& waveConfig);
+    void LoadLevelConfig(int level);
+    
 private:
     float waveTimer = 0;
     float spawnTimer = 0;
     int currentWave = 1;
+    int currentLevel = 1;
     float spawnInterval = 15.0f;
     float bossSpawnInterval = 300.0f; // 5分钟
     float difficultyIncreaseInterval = 60.0f; // 每分钟增加难度
@@ -52,4 +67,8 @@ private:
     float enemySpawnDelay = 0.2f; // 敌人之间的生成延迟
     
     std::vector<std::pair<EnemyComponent::EnemyType, int>> enemyWeights;
+    
+    // 波次生成相关
+    std::map<int, LevelConfig> levelConfigs;
+    LevelConfig currentLevelConfig;
 };

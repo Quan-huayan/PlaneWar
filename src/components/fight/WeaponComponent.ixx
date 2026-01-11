@@ -12,6 +12,7 @@ public:
     constexpr std::string GetName() const override { return "Weapon"; };
 
     enum class WeaponType { BasicLaser, RapidLaser, PiercingLaser, SpreadLaser, Missile, Beam, ExplosiveLaser, HomingLaser, SlowLaser, PoisonLaser };
+    enum class FireMode { Single, Triple, Spread, Double, Quad, Octo };
 
     void Update(float deltaTime) { if (cooldown > 0) cooldown -= deltaTime; }
     bool CanShoot() const { return cooldown <= 0 && (ammo != 0); }
@@ -24,6 +25,7 @@ public:
     Scene* GetCurrentScene() const;
 
     WeaponType weaponType = WeaponType::BasicLaser;
+    FireMode fireMode = FireMode::Single;
     float damage = 10.0f;
     float fireRate = 3.0f;
     float bulletSpeed = 500.0f;

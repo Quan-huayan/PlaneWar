@@ -11,3 +11,6 @@ export import :LevelSelectView;
 export import :ViewManager;
 export import :ButtonView;
 export import :HUDView;
+export import :GameView;
+export import :HelpView;
+export import :UpgradeView;
