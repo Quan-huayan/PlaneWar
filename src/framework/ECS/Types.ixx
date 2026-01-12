@@ -12,7 +12,7 @@ export using SystemTypeID = std::uint32_t;
 export using EventTypeID = std::uint32_t;
 
 // 常量定义
-export constexpr EntityID INVALID_ENTITY_ID = 0xFFFFFFFF;
+export constexpr EntityID INVALID_ENTITY_ID = 0;
 export constexpr EntityID INVALID_COMPONENT_TYPE_ID = 0xFFFFFFFF;
 export constexpr EntityID INVALID_EVENT_TYPE_ID = 0xFFFFFFFF;
 export constexpr ComponentTypeID MAX_COMPONENTS = 64;

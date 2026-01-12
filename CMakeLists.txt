@@ -15,7 +15,7 @@ set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_MODULE_PATH})
 
 set(WINDOWS_SDK_PATH "D:/data_and_kits/Windows Kits/10")
 set(WINDOWS_SDK_TARGET_ARCH "x64")
-find_package(WindowsSDK REQUIRED)
+find_package(WindowsSDK)
 
 include_directories(${WindowsSDK_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -81,7 +81,7 @@ function(embed_resources target)
 endfunction()
 
 file(GLOB_RECURSE SOURCES 
-    "*.cpp" "*.ixx")
+    "src/*.cpp" "src/*.ixx")
 set(PlaneWar_SRC ${SOURCES})
 #add_executable(PlaneWar WIN32 src/main.cpp ${SOURCES})
 add_executable(PlaneWar WIN32

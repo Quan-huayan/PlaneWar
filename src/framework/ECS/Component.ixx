@@ -1,7 +1,7 @@
 // ECSFramework.ixx
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 #ifdef COMPONENT_LOG
 #define COMPONENT_LOG_TRACE(msg) LOG_TRACE(msg)

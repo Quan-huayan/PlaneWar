@@ -1,0 +1,70 @@
+{
+  "intro_story": {
+    "nodes": [
+      {
+        "id": "intro_story_start",
+        "dialogues": [
+          {
+            "characterName": "神秘人",
+            "characterId": "mysterious",
+            "text": "欢迎来到星际幸存者，勇敢的冒险者。在这个充满未知的宇宙中，你将面临各种挑战和机遇。",
+            "expression": "neutral",
+            "background": "space"
+          },
+          {
+            "characterName": "神秘人",
+            "characterId": "mysterious",
+            "text": "在这里，你不仅需要强大的战斗力，还需要丰富的知识。只有掌握了宇宙的奥秘，你才能真正成为一名合格的星际幸存者。",
+            "expression": "serious",
+            "background": "space"
+          },
+          {
+            "characterName": "神秘人",
+            "characterId": "mysterious",
+            "text": "准备好了吗？你的冒险即将开始。",
+            "expression": "smile",
+            "background": "space",
+            "choices": ["我准备好了！", "让我再准备一下"]
+          }
+        ],
+        "choices": ["我准备好了！", "让我再准备一下"],
+        "nextNodeId": "",
+        "isEndNode": true
+      }
+    ]
+  },
+  "mystery_encounter": {
+    "nodes": [
+      {
+        "id": "mystery_encounter_start",
+        "dialogues": [
+          {
+            "characterName": "智者",
+            "characterId": "sage",
+            "text": "你遇到了一位古老的智者，他看起来知道许多宇宙的秘密。",
+            "expression": "neutral",
+            "background": "ancient_temple"
+          },
+          {
+            "characterName": "智者",
+            "characterId": "sage",
+            "text": "年轻的冒险者，我可以传授你一些知识，但你需要通过我的考验。",
+            "expression": "serious",
+            "background": "ancient_temple"
+          },
+          {
+            "characterName": "智者",
+            "characterId": "sage",
+            "text": "你愿意接受我的考验吗？",
+            "expression": "questioning",
+            "background": "ancient_temple",
+            "choices": ["当然愿意！", "我需要考虑一下"]
+          }
+        ],
+        "choices": ["当然愿意！", "我需要考虑一下"],
+        "nextNodeId": "",
+        "isEndNode": true
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 #ifdef ENTITY_NUMBER_LOG
 #define ENTITY_NUMBER_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -21,6 +21,7 @@ import :Types;
 import :Component;
 import :Entity;
 import :Event;
+import :EventSystem;
 import :System;
 
 namespace ECS
@@ -42,6 +43,9 @@ public:
         Entity::SetComponentManager(componentManager.get());
         Entity::SetEventManager(eventManager.get());
         System::SetEventManager(eventManager.get());
+        
+        // 初始化 EventSystem
+        EventSystem::GetInstance().Initialize(eventManager.get());
     }
     
     // 实体管理
@@ -76,6 +80,7 @@ public:
         for(auto entityPair: entities)
         {
             auto entity = entityPair.first;
+            if(entity == INVALID_ENTITY_ID) continue;
             eventManager->UnsubscribeAll(entity);
             componentManager->EntityDestroyed(entity);
             systemManager->EntityDestroyed(entity);
@@ -85,7 +90,7 @@ public:
             entities.clear();
         }
         entitySignatures.clear();
-        nextEntityID = 0;
+        nextEntityID = 1; // 保持1，因为0是留给GameState的
     }
     
     std::weak_ptr<Entity> GetEntity(EntityID entity) {
@@ -237,6 +242,19 @@ public:
     
     EventManager& GetEventManager() {
         return *eventManager;
+    }
+
+    ComponentManager& GetComponentManager() {
+        return *componentManager;
+    }
+    
+    // 获取所有实体ID
+    std::vector<EntityID> GetAllEntities() {
+        std::vector<EntityID> result;
+        for (const auto& pair : entities) {
+            result.push_back(pair.first);
+        }
+        return result;
     }
 
     // entityID 0 留给 GameState. 只能调用一次.

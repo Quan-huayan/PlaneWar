@@ -1,6 +1,6 @@
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 module Framework.Scene;
 import StarSurvivor.Systems.UISystem;
@@ -14,7 +14,6 @@ import StarSurvivor.Components.AnimationComponent;
 import StarSurvivor.Components.PhysicsComponent;
 import StarSurvivor.Components.NodeComponent;
 import StarSurvivor.Events;
-
 
 // 场景类
 bool Scene::BaseInitialize()

@@ -1,23 +1,30 @@
 module StarSurvivor.Game.Config;
-import <fstream>;
 import <sstream>;
 import <iostream>;
+import <cstdio>;
 
 ConfigManager::ConfigManager(const std::string& envFilePath) {
-    //file问题不能解决
-    //ParseEnvFile(envFilePath);
+    ParseEnvFile(envFilePath);
     LoadConfig();
 }
 
 void ConfigManager::ParseEnvFile(const std::string& filePath) {
-    std::ifstream file(filePath);
-    if (!file.is_open()) {
+    FILE* file = fopen(filePath.c_str(), "r");
+    if (!file) {
         std::cerr << "Warning: Could not open config file: " << filePath << std::endl;
         return;
     }
 
-    std::string line;
-    while (std::getline(file, line)) {
+    char buffer[1024];
+    while (fgets(buffer, sizeof(buffer), file)) {
+        std::string line(buffer);
+        
+        // Remove newline character
+        size_t newlinePos = line.find('\n');
+        if (newlinePos != std::string::npos) {
+            line = line.substr(0, newlinePos);
+        }
+        
         // Skip empty lines and comments
         if (line.empty() || line[0] == '#') {
             continue;
@@ -49,7 +56,7 @@ void ConfigManager::ParseEnvFile(const std::string& filePath) {
         configValues[key] = value;
     }
 
-    file.close();
+    fclose(file);
 }
 
 void ConfigManager::LoadConfig() {

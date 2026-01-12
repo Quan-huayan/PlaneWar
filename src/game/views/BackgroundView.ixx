@@ -1,11 +1,10 @@
 // BackgroundView.ixx
-export module StarSurvivor.Game.Views:BackgroundView;
+export module StarSurvivor.Game.Views.BackgroundView;
 
 import <random>;
 import Framework;
-import GameFramework;
 import StarSurvivor.Events;
-import :BaseView;
+import StarSurvivor.Game.Views.BaseView;
 
 struct Star {
     float x, y, brightness;
@@ -15,6 +14,8 @@ struct Star {
 export class BackgroundView : public BaseView {
 public:
     void Initialize() {
+        // 初始大小设置
+        SetSize({800.0f, 600.0f});
         InitializeStars(15000);
         ECS::GetCoordinator().GetEventManager().Subscribe<RenderPrepareEvent>(
             [this](ECS::EntityID entityID, std::shared_ptr<RenderPrepareEvent> event)
@@ -26,6 +27,7 @@ public:
     
     void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         ShowBackground(context, coordinator);
+        BaseView::Render(context, coordinator);
     }
     
     void RenderPrepare(WinRTGraphicsContext* context) {
@@ -40,11 +42,25 @@ public:
         }
     }
     
+    void Resize(int width, int height) override {
+        SetPosition({0.0f, 0.0f});
+        SetSize({(float)width, (float)height});
+        
+        // 重新初始化星星以适应新窗口大小
+        InitializeStars(15000);
+    }
+    
 private:
     void InitializeStars(int starCount) {
         isStarReady = false;
         stars.clear();
         stars.reserve(starCount);
+        
+        float windowWidth = GetSize().width;
+        float windowHeight = GetSize().height;
+        
+        if(windowWidth < 400) windowWidth = 400;
+        if(windowHeight < 300) windowHeight = 300; 
         
         // 使用随机设备初始化随机数生成器
         std::random_device rd;
@@ -53,10 +69,10 @@ private:
         // 1. 生成银河中心区域（密集、明亮的核心）: 15%
         int count = starCount * 15 / 100;
         {
-            float centerX = WINDOW_WIDTH * (0.25f + 0.02f * std::sin(rng() % 1000 / 1000.0f));  // 稍微偏移中心
-            float centerY = WINDOW_HEIGHT * (0.35f + 0.02f * std::cos(rng() % 1000 / 1000.0f));
+            float centerX = windowWidth * (0.25f + 0.02f * std::sin(rng() % 1000 / 1000.0f));  // 稍微偏移中心
+            float centerY = windowHeight * (0.35f + 0.02f * std::cos(rng() % 1000 / 1000.0f));
             
-            std::normal_distribution<float> distRadius(0.0f, std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 0.15f);
+            std::normal_distribution<float> distRadius(0.0f, std::min(windowWidth, windowHeight) * 0.15f);
             std::uniform_real_distribution<float> distAngle(0.0f, 2.0f * 3.1415926f);
             std::exponential_distribution<float> distBrightness(2.0f);  // 指数分布，更多暗星
             
@@ -67,13 +83,13 @@ private:
                 float x = centerX + radius * std::cos(angle);
                 float y = centerY + radius * std::sin(angle);
                 
-                if (x < 0 || x >= WINDOW_WIDTH || y < 0 || y >= WINDOW_HEIGHT) {
+                if (x < 0 || x >= windowWidth || y < 0 || y >= windowHeight) {
                     continue;
                 }
                 
                 // 银河中心更亮
                 float brightness = 0.2f + 0.8f * distBrightness(rng);
-                brightness *= std::exp(-radius / (std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 0.1f));  // 离中心越远越暗
+                brightness *= std::exp(-radius / (std::min(windowWidth, windowHeight) * 0.1f));  // 离中心越远越暗
                 brightness = std::clamp(brightness, 0.3f, 1.0f);
                 
                 stars.push_back({x, y, brightness});
@@ -83,9 +99,9 @@ private:
         // 2. 生成银河旋臂: 30%
         count = starCount * 30 / 100;
         {
-            float centerX = WINDOW_WIDTH * 0.25f;
-            float centerY = WINDOW_HEIGHT * 0.35f;
-            float maxRadius = std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 0.45f;
+            float centerX = windowWidth * 0.25f;
+            float centerY = windowHeight * 0.35f;
+            float maxRadius = std::min(windowWidth, windowHeight) * 0.45f;
             
             // 使用多个旋臂
             constexpr int armCount = 6;
@@ -112,7 +128,7 @@ private:
                 float x = centerX + radius * std::cos(angle);
                 float y = centerY + radius * std::sin(angle);
                 
-                if (x < 0 || x >= WINDOW_WIDTH || y < 0 || y >= WINDOW_HEIGHT) {
+                if (x < 0 || x >= windowWidth || y < 0 || y >= windowHeight) {
                     continue;
                 }
                 
@@ -128,8 +144,8 @@ private:
         // 3. 生成随机背景星星: 40%
         count = starCount * 40 / 100;
         {
-            std::uniform_real_distribution<float> distX(0.0f, static_cast<float>(WINDOW_WIDTH));
-            std::uniform_real_distribution<float> distY(0.0f, static_cast<float>(WINDOW_HEIGHT));
+            std::uniform_real_distribution<float> distX(0.0f, windowWidth);
+            std::uniform_real_distribution<float> distY(0.0f, windowHeight);
             
             // 使用指数分布生成更多暗星，少量亮星
             std::exponential_distribution<float> distBrightness(3.0f);
@@ -139,12 +155,12 @@ private:
                 float y = distY(rng);
                 
                 // 检查是否在银河区域内，如果在则跳过（避免重复）
-                float dx = x - WINDOW_WIDTH * 0.25f;
-                float dy = y - WINDOW_HEIGHT * 0.35f;
+                float dx = x - windowWidth * 0.25f;
+                float dy = y - windowHeight * 0.35f;
                 float distFromCenter = std::hypot(dx, dy);
                 
                 // 如果在银河区域，降低亮度或跳过
-                if (distFromCenter < std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 0.3f) {
+                if (distFromCenter < std::min(windowWidth, windowHeight) * 0.3f) {
                     // 银河区域内，星星较少且较暗
                     if ((rng() % 100) < 70) {  // 70%概率跳过
                         continue;
@@ -170,16 +186,16 @@ private:
                 
                 for (int attempt = 0; attempt < 10 && !validPosition; ++attempt) {
                     centerX = std::uniform_real_distribution<float>(
-                        WINDOW_WIDTH * 0.05f, WINDOW_WIDTH * 0.95f)(rng);
+                        windowWidth * 0.05f, windowWidth * 0.95f)(rng);
                     centerY = std::uniform_real_distribution<float>(
-                        WINDOW_HEIGHT * 0.05f, WINDOW_HEIGHT * 0.95f)(rng);
+                        windowHeight * 0.05f, windowHeight * 0.95f)(rng);
                     
                     // 检查是否离银河中心太近
-                    float dx = centerX - WINDOW_WIDTH * 0.25f;
-                    float dy = centerY - WINDOW_HEIGHT * 0.35f;
+                    float dx = centerX - windowWidth * 0.25f;
+                    float dy = centerY - windowHeight * 0.35f;
                     float dist = std::hypot(dx, dy);
                     
-                    if (dist > std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 0.35f) {
+                    if (dist > std::min(windowWidth, windowHeight) * 0.35f) {
                         validPosition = true;
                     }
                 }
@@ -187,7 +203,7 @@ private:
                 if (!validPosition) continue;
                 
                 // 星团大小和星星数量
-                float clusterSize = std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 
+                float clusterSize = std::min(windowWidth, windowHeight) * 
                                    (0.01f + 0.04f * (rng() % 1000) / 1000.0f);
                 int starsInCluster = 5 + (rng() % 20);
                 
@@ -198,7 +214,7 @@ private:
                     float x = centerX + distOffset(rng);
                     float y = centerY + distOffset(rng);
                     
-                    if (x < 0 || x >= WINDOW_WIDTH || y < 0 || y >= WINDOW_HEIGHT) {
+                    if (x < 0 || x >= windowWidth || y < 0 || y >= windowHeight) {
                         continue;
                     }
                     
@@ -218,19 +234,19 @@ private:
         {
             int brightStarCount = std::min(20, starCount / 50);
             
-            std::uniform_real_distribution<float> distX(0.0f, static_cast<float>(WINDOW_WIDTH));
-            std::uniform_real_distribution<float> distY(0.0f, static_cast<float>(WINDOW_HEIGHT));
+            std::uniform_real_distribution<float> distX(0.0f, windowWidth);
+            std::uniform_real_distribution<float> distY(0.0f, windowHeight);
             
             for (int i = 0; i < brightStarCount; ++i) {
                 float x = distX(rng);
                 float y = distY(rng);
                 
                 // 确保不在银河中心附近（避免太密集）
-                float dx = x - WINDOW_WIDTH * 0.25f;
-                float dy = y - WINDOW_HEIGHT * 0.35f;
+                float dx = x - windowWidth * 0.25f;
+                float dy = y - windowHeight * 0.35f;
                 float dist = std::hypot(dx, dy);
                 
-                if (dist < std::min(WINDOW_WIDTH, WINDOW_HEIGHT) * 0.2f) {
+                if (dist < std::min(windowWidth, windowHeight) * 0.2f) {
                     continue;
                 }
                 
@@ -249,7 +265,10 @@ private:
     }
     
     void ShowBackground(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) {
-        context->FillRectangle(RectF(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT), ColorF(0.039f, 0.039f, 0.118f));
+        float windowWidth = GetSize().width;
+        float windowHeight = GetSize().height;
+        
+        context->FillRectangle(RectF(0, 0, windowWidth, windowHeight), ColorF(0.039f, 0.039f, 0.118f));
         if (!isStarReady)
         {
             for (const auto& p : stars) {

@@ -1,6 +1,6 @@
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 export module Framework.ECS:Event;
 
@@ -13,7 +13,6 @@ import <mutex>;
 import <vector>;
 import <queue>;
 import <unordered_map>;
-
 import Logger;
 import :Types;
 
@@ -49,6 +48,9 @@ public:
     
     bool IsValid() const { return event != nullptr; }
     std::type_index GetTypeIndex() const { return typeIndex; }
+
+    //
+    std::shared_ptr<Event> GetRaw() const { return event;}
     
 private:
     std::shared_ptr<Event> event;

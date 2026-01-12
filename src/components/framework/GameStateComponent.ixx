@@ -24,6 +24,7 @@ public:
 
     bool isPaused = false;
     bool isGameOver = false;
-    bool isBossActive = false;
+    bool isBossActive = true; // 暂时设置为true
     bool isUpdating = false;
+    bool isGameClear = false;
 };

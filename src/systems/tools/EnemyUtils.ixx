@@ -1,6 +1,6 @@
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 export module StarSurvivor.Systems.Tools.EnemyUtils;
 
@@ -46,12 +46,12 @@ public:
     // 根据敌人类型获取伤害值
     static float GetEnemyDamage(EnemyComponent::EnemyType type) {
         switch (type) {
-        case EnemyComponent::EnemyType::Scout: return 5.0f;
-        case EnemyComponent::EnemyType::Interceptor: return 8.0f;
-        case EnemyComponent::EnemyType::Turret: return 10.0f;
-        case EnemyComponent::EnemyType::Destroyer: return 15.0f;
-        case EnemyComponent::EnemyType::Carrier: return 12.0f;
-        case EnemyComponent::EnemyType::Jammer: return 6.0f;
+        case EnemyComponent::EnemyType::Scout: return 5.0f / 2;
+        case EnemyComponent::EnemyType::Interceptor: return 8.0f / 2;
+        case EnemyComponent::EnemyType::Turret: return 10.0f / 2;
+        case EnemyComponent::EnemyType::Destroyer: return 15.0f / 2;
+        case EnemyComponent::EnemyType::Carrier: return 12.0f / 2;
+        case EnemyComponent::EnemyType::Jammer: return 6.0f / 2;
         default: return 5.0f;
         }
     }

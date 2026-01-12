@@ -1,7 +1,7 @@
 export module Framework.ECS;
 
 import Logger;
-import Framework.ErrorCodes;
+import Framework.Tools.ErrorCodes;
 
 export import :Types;
 export import :Component;

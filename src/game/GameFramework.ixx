@@ -1,6 +1,6 @@
 module;
 
-#include "../pch.h"
+#include "pch.h"
 
 export module GameFramework;
 
@@ -11,6 +11,7 @@ import Utils;
 import Framework;
 import Framework.GameObject;
 import Framework.Scene;
+import Framework.ResourceManager;
 import StarSurvivor.Game.Config;
 import StarSurvivor.Systems.RenderSystem;
 import StarSurvivor.Systems.InputSystem;
@@ -20,6 +21,7 @@ import StarSurvivor.Systems.PhysicsSystem;
 import StarSurvivor.Systems.AnimationSystem;
 import StarSurvivor.Systems.EntityExpiredSystem;
 import StarSurvivor.Systems.WeaponSystem;
+import StarSurvivor.Systems.CameraSystem;
 import StarSurvivor.Components.TransformComponent;
 import StarSurvivor.Components.SpriteComponent;
 import StarSurvivor.Components.ScriptComponent;
@@ -28,6 +30,8 @@ import StarSurvivor.Components.PhysicsComponent;
 import StarSurvivor.Components.AnimationComponent;
 import StarSurvivor.Components.NodeComponent;
 import StarSurvivor.Components.CameraComponent;
+import StarSurvivor.Game.Views;
+import StarSurvivor.Systems.Tools.EntityFactory;
 
 // 游戏主类的抽象类
 export class Game {
@@ -57,6 +61,14 @@ public:
         // 初始化配置管理器
         configManager = std::make_unique<ConfigManager>("config");
         
+        // 初始化资源管理器
+        ResourceManager::GetInstance().Initialize(window->GetGraphicsContext());
+        ResourceLoader::GetInstance().Initialize(window->GetGraphicsContext());
+        Resources::PreloadCommon();
+        
+        // 预加载敌人资源
+        EntityFactory::PreloadEnemyResources();
+        
         // 初始化ECS
         ECS::GetCoordinator().Initialize();
 
@@ -77,6 +89,7 @@ public:
         entityExpiredSystem = coordinator.RegisterSystem<EntityExpiredSystem>();
         weaponSystem = coordinator.RegisterSystem<WeaponSystem>();
         scriptSystem = coordinator.RegisterSystem<ScriptSystem>();
+        cameraSystem = coordinator.RegisterSystem<CameraSystem>();
         renderSystem = coordinator.RegisterSystem<RenderSystem>();
         gameManagerSystem = coordinator.RegisterSystem<GameManagerSystem>();
         
@@ -105,7 +118,7 @@ public:
         
         // 初始化计时器
         lastTime = std::chrono::high_resolution_clock::now();
-        window->SetTimer(16, &TimerProc); // 约60 FPS //这里必须是16ms，否则会出现果冻问题：V-SYNC.
+        window->SetTimer(10, &TimerProc); // 约60 FPS //这里必须是16ms，否则会出现果冻问题：V-SYNC.
         
         isInitialized = true;
 
@@ -114,6 +127,9 @@ public:
 
         // 武器刷新系统初始化
         weaponSystem->Initialize();
+        
+        // 相机系统初始化
+        cameraSystem->Initialize();
 
         // 创建游戏实例
         game = gameInstance;
@@ -149,11 +165,14 @@ public:
 
     void Render()
     {
+        window->SetTimer(10, &TimerProc); //重新出发计时器确保不漏帧。
         sceneManager->Render(GetInstance().window->GetGraphicsContext());
     }
     
     void Resize(int width, int height) {
         window->GetGraphicsContext()->Resize(width, height);
+        // 通知所有视图窗口大小变化
+        ViewManager::GetInstance().Resize(width, height);
     }
     
     void Shutdown() {
@@ -260,6 +279,7 @@ private:
     std::shared_ptr<ScriptSystem> scriptSystem;
     std::shared_ptr<EntityExpiredSystem> entityExpiredSystem;
     std::shared_ptr<WeaponSystem> weaponSystem;
+    std::shared_ptr<CameraSystem> cameraSystem;
     
     // 配置管理器
     std::unique_ptr<ConfigManager> configManager;

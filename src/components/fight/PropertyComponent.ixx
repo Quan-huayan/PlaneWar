@@ -13,7 +13,8 @@ export enum class PropertyType {
     Speed,
     MagicPower,
     Luck,
-    Experience
+    Experience,
+    Shield
 };
 
 export struct Property {

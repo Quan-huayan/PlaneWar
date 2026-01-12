@@ -1,7 +1,7 @@
 // CollisionSystem.cpp
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 #ifdef COLLISION_LOG
 #define COLLISION_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -28,6 +28,8 @@ import StarSurvivor.Components.PlayerShipComponent;
 import StarSurvivor.Components.PropertyComponent;
 import StarSurvivor.Components.GameStateComponent;
 import StarSurvivor.Components.ExperienceComponent;
+import StarSurvivor.Components.BossComponent;
+import StarSurvivor.Systems.Tools.EntityFactory;
 
 // 碰撞处理系统
 void CollisionSystem::Initialize() {
@@ -287,18 +289,22 @@ void CollisionSystem::HandleCollision(ECS::EntityID entity, std::shared_ptr<Coll
 void CollisionSystem::HandleBulletCollision(ECS::EntityID bulletEntity, ECS::EntityID attackEntity) {
     auto bullet = ECS::GetCoordinator().GetComponent<BulletComponent>(bulletEntity);
     auto enemy = ECS::GetCoordinator().GetComponent<EnemyComponent>(attackEntity);
+    auto boss = ECS::GetCoordinator().GetComponent<BossComponent>(attackEntity);
     auto player = ECS::GetCoordinator().GetComponent<PlayerShipComponent>(attackEntity);
     auto victimProps = ECS::GetCoordinator().GetComponent<PropertyComponent>(attackEntity);
     
     if (!bullet || !victimProps || !victimProps->HasProperty(PropertyType::Health)) return;
     
     // 只有友方子弹对敌人造成伤害
-    if (enemy && bullet->friendly) {
+    if ((enemy||boss) && bullet->friendly) {
         victimProps->ModifyCurrentValue(PropertyType::Health, -bullet->damage);
         
         // 检查敌人是否死亡
         if (victimProps->GetCurrentValue(PropertyType::Health) <= 0) {
-            OnEnemyDefeated(attackEntity);
+            if(boss)
+                OnEnemyDefeated(attackEntity);
+            else
+                OnEnemyDefeated(attackEntity);
         }
         
         // 非穿透子弹在命中后销毁
@@ -357,9 +363,12 @@ void CollisionSystem::HandlePickupCollision(ECS::EntityID pickupEntity, ECS::Ent
 
 void CollisionSystem::OnEnemyDefeated(ECS::EntityID enemyEntity) {
     auto enemy = ECS::GetCoordinator().GetComponent<EnemyComponent>(enemyEntity);
+    auto boss = ECS::GetCoordinator().GetComponent<BossComponent>(enemyEntity);
     auto gameState = std::move(ECS::GetCoordinator().GetSystemManager().GetSystem<GameManagerSystem>()->GetGlobalGameState());
     
-    if (!enemy || !gameState) return;
+    if ((!enemy && !boss) || !gameState) return;
+
+    if (boss) enemy = std::static_pointer_cast<EnemyComponent>(boss);
     
     // 增加分数
     gameState->score += enemy->scoreValue;
@@ -379,7 +388,13 @@ void CollisionSystem::OnEnemyDefeated(ECS::EntityID enemyEntity) {
     }
     
     // 销毁敌人:使用事件
-    eventManager -> Emit<EntityDestroyedEvent>(enemyEntity);
+    if(boss)
+    {
+        eventManager -> Emit<EntityDestroyedEvent>(enemyEntity);
+        eventManager -> Emit<BossDefeatedEvent>(enemyEntity);
+    }
+    else
+        eventManager -> Emit<EntityDestroyedEvent>(enemyEntity);
 }
 
 void CollisionSystem::SpawnDrop(ECS::EntityID enemyEntity) {
@@ -410,29 +425,16 @@ void CollisionSystem::SpawnHealthPickup(ECS::EntityID enemyEntity) {
     auto transform = enemy->GetComponent<TransformComponent>();
     if (!transform) return;
     
-    auto pickup = scene->CreateSprite("HealthPickup", 
-        ColorF::FromRGB(0, 255, 0), 16, 16);
-    
-    if (pickup) {
-        auto pickupTransform = pickup.GetComponent<TransformComponent>();
-        auto pickupPhysics = pickup.AddComponent<PhysicsComponent>();
-        auto pickupComp = pickup.AddComponent<PickupComponent>();
-        auto collision = pickup.AddComponent<CollisionComponent>();
-        
-        if (pickupTransform) {
-            pickupTransform->SetPosition(transform->GetScreenPosition());
-        }
-        
-        if (pickupComp) {
-            pickupComp->type = PickupComponent::PickupType::Health;
-            pickupComp->value = 20.0f;
-        }
-        
-        if (collision) {
-            collision->shapeType = CollisionComponent::ShapeType::Rectangle;
-            collision->size = SizeF(16,16);
-        }
-    }
+    auto position = transform->GetScreenPosition();
+    EntityFactory::CreatePickup(
+        scene,
+        PickupComponent::PickupType::Health,
+        20.0f,
+        position.x,
+        position.y,
+        16.0f,
+        16.0f
+    );
 }
 
 void CollisionSystem::SpawnShieldPickup(ECS::EntityID enemyEntity) {
@@ -443,29 +445,16 @@ void CollisionSystem::SpawnShieldPickup(ECS::EntityID enemyEntity) {
     auto transform = enemy->GetComponent<TransformComponent>();
     if (!transform) return;
     
-    auto pickup = scene->CreateSprite("ShieldPickup", 
-        ColorF::FromRGB(0, 0, 255), 16, 16);
-    
-    if (pickup) {
-        auto pickupTransform = pickup.GetComponent<TransformComponent>();
-        auto pickupPhysics = pickup.AddComponent<PhysicsComponent>();
-        auto pickupComp = pickup.AddComponent<PickupComponent>();
-        auto collision = pickup.AddComponent<CollisionComponent>();
-        
-        if (pickupTransform) {
-            pickupTransform->SetPosition(transform->GetScreenPosition());
-        }
-        
-        if (pickupComp) {
-            pickupComp->type = PickupComponent::PickupType::Shield;
-            pickupComp->value = 20.0f;
-        }
-
-        if (collision) {
-            collision->shapeType = CollisionComponent::ShapeType::Rectangle;
-            collision->size = SizeF(16,16);
-        }
-    }
+    auto position = transform->GetScreenPosition();
+    EntityFactory::CreatePickup(
+        scene,
+        PickupComponent::PickupType::Shield,
+        20.0f,
+        position.x,
+        position.y,
+        16.0f,
+        16.0f
+    );
 }
 
 void CollisionSystem::SpawnEnergyPickup(ECS::EntityID enemyEntity) {
@@ -476,29 +465,16 @@ void CollisionSystem::SpawnEnergyPickup(ECS::EntityID enemyEntity) {
     auto transform = enemy->GetComponent<TransformComponent>();
     if (!transform) return;
     
-    auto pickup = scene->CreateSprite("EnergyPickup", 
-        ColorF::FromRGB(255, 0, 0), 16, 16);
-    
-    if (pickup) {
-        auto pickupTransform = pickup.GetComponent<TransformComponent>();
-        auto pickupPhysics = pickup.AddComponent<PhysicsComponent>();
-        auto pickupComp = pickup.AddComponent<PickupComponent>();
-        auto collision = pickup.AddComponent<CollisionComponent>();
-        
-        if (pickupTransform) {
-            pickupTransform->SetPosition(transform->GetScreenPosition());
-        }
-        
-        if (pickupComp) {
-            pickupComp->type = PickupComponent::PickupType::Energy;
-            pickupComp->value = 20.0f;
-        }
-
-        if (collision) {
-            collision->shapeType = CollisionComponent::ShapeType::Rectangle;
-            collision->size = SizeF(16,16);
-        }
-    }
+    auto position = transform->GetScreenPosition();
+    EntityFactory::CreatePickup(
+        scene,
+        PickupComponent::PickupType::Energy,
+        20.0f,
+        position.x,
+        position.y,
+        16.0f,
+        16.0f
+    );
 }
 
 void CollisionSystem::DestroyBullet(ECS::EntityID bulletEntity) {
@@ -517,24 +493,17 @@ void CollisionSystem::CreateExplosion(ECS::EntityID entity) {
     auto transform = entityPtr->GetComponent<TransformComponent>();
     if (!transform) return;
     
-    auto explosion = scene->CreateSprite("Explosion", 
-        ColorF::FromRGB(255, 150, 0), 4, 4);
-    
-    if (explosion) {
-        auto explosionTransform = explosion.GetComponent<TransformComponent>();
-        auto explosionComp = explosion.AddComponent<ExplosionComponent>();
-        
-        if (explosionTransform) {
-            explosionTransform->SetPosition(transform->GetScreenPosition());
-        }
-        
-        if (explosionComp) {
-            explosionComp->sprite = explosion.GetComponent<SpriteComponent>();
-            explosionComp->duration = 0.5f;
-            explosionComp->damage = 10.0f;
-            explosionComp->growthRate = 72.0f;
-        }
-    }
+    auto position = transform->GetScreenPosition();
+    EntityFactory::CreateExplosion(
+        scene,
+        position.x,
+        position.y,
+        4.0f,
+        4.0f,
+        0.5f,
+        10.0f,
+        72.0f
+    );
 }
 
 // 检测两个网格间的碰撞对

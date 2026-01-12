@@ -1,4 +1,4 @@
-export module StarSurvivor.Game.Views:EffectView;
+export module StarSurvivor.Game.Views.EffectView;
 
 import <vector>;
 import Framework;
@@ -7,7 +7,7 @@ import StarSurvivor.Components.ParticleEffectComponent;
 import StarSurvivor.Components.FlashEffectComponent;
 import StarSurvivor.Components.TransformComponent;
 
-import :BaseView;
+import StarSurvivor.Game.Views.BaseView;
 
 export class EffectView : public BaseView {
 public:
@@ -19,6 +19,13 @@ public:
         RenderExplosions(context, coordinator);
         RenderParticleEffects(context, coordinator);
         RenderFlashEffects(context, coordinator);
+        
+        // 渲染子视图
+        for (auto& child : GetChildren()) {
+            if (child->IsVisible()) {
+                child->Render(context, coordinator);
+            }
+        }
     }
     
 private:

@@ -6,10 +6,11 @@ import <memory>;
 import <sstream>;
 import Logger;
 import Framework;
-import GameFramework;
+import StarSurvivor.Systems.MagicSystem;
 import StarSurvivor.Systems.StorySystem;
 import StarSurvivor.Components.BulletComponent;
 import StarSurvivor.Components.TransformComponent;
+import StarSurvivor.Components.SpriteComponent;
 import StarSurvivor.Components.PhysicsComponent;
 import StarSurvivor.Components.CollisionComponent;
 
@@ -118,18 +119,18 @@ void MagicComponent::CastMagic() {
     
     // 根据当前魔法体系应用不同效果
     if (currentMagicSystem) {
-        LOG_INFO("Casting magic: " + currentMagicSystem->GetName());
+        //LOG_INFO("Casting magic: " + currentMagicSystem->GetName());
         
         // 根据魔法类型应用不同效果
-        switch (currentMagicSystem->GetType()) {
+        switch (currentMagicSystem->type) {
         case MagicSystem::MagicType::Elemental:
             // 元素魔法效果：根据等级增强
-            ApplyShield(50.0f * currentMagicSystem->GetLevel(), 5.0f);
-            CreateMagicProjectile(BulletComponent::DamageType::Fire, 30.0f * currentMagicSystem->GetLevel());
+            ApplyShield(50.0f * currentMagicSystem->level, 5.0f);
+            CreateMagicProjectile(BulletComponent::DamageType::Fire, 30.0f * currentMagicSystem->level);
             break;
         case MagicSystem::MagicType::SpaceTime:
             // 时空魔法效果：减速敌人
-            CreateMagicProjectile(BulletComponent::DamageType::Ice, 25.0f * currentMagicSystem->GetLevel());
+            CreateMagicProjectile(BulletComponent::DamageType::Ice, 25.0f * currentMagicSystem->level);
             break;
         case MagicSystem::MagicType::LifeForce:
             // 生命魔法效果：治疗
@@ -137,15 +138,15 @@ void MagicComponent::CastMagic() {
             break;
         case MagicSystem::MagicType::Arcane:
             // 奥术魔法效果：纯粹伤害
-            CreateMagicProjectile(BulletComponent::DamageType::Magic, 40.0f * currentMagicSystem->GetLevel());
+            CreateMagicProjectile(BulletComponent::DamageType::Magic, 40.0f * currentMagicSystem->level);
             break;
         case MagicSystem::MagicType::Shadow:
             // 暗影魔法效果：腐蚀
-            CreateMagicProjectile(BulletComponent::DamageType::Shadow, 35.0f * currentMagicSystem->GetLevel());
+            CreateMagicProjectile(BulletComponent::DamageType::Shadow, 35.0f * currentMagicSystem->level);
             break;
         case MagicSystem::MagicType::Light:
             // 光明魔法效果：祝福
-            CreateMagicProjectile(BulletComponent::DamageType::Light, 35.0f * currentMagicSystem->GetLevel());
+            CreateMagicProjectile(BulletComponent::DamageType::Light, 35.0f * currentMagicSystem->level);
             break;
         }
     }
@@ -168,7 +169,7 @@ void MagicComponent::RemoveMana(float amount) {
 void MagicComponent::AddMagicSystem(const std::shared_ptr<MagicSystem>& magicSystem) {
     // 检查是否已经存在
     for (const auto& existing : unlockedMagicSystems) {
-        if (existing->GetType() == magicSystem->GetType()) {
+        if (existing->type == magicSystem->type) {
             return;
         }
     }
@@ -183,7 +184,7 @@ void MagicComponent::AddMagicSystem(const std::shared_ptr<MagicSystem>& magicSys
 
 void MagicComponent::SetCurrentMagicSystem(MagicSystem::MagicType type) {
     for (const auto& magicSystem : unlockedMagicSystems) {
-        if (magicSystem->GetType() == type) {
+        if (magicSystem->type == type) {
             currentMagicSystem = magicSystem;
             return;
         }
@@ -209,42 +210,57 @@ void MagicComponent::RemoveShield() {
 }
 
 void MagicComponent::CreateMagicProjectile(BulletComponent::DamageType damageType, float damage) {
-    auto scene = GetGameFramework().GetCurrentScene();
-    if (!scene) return;
-    
-    auto transform = ECS::GetCoordinator().GetComponent<TransformComponent>(entityID);
+    auto& coordinator = ECS::GetCoordinator();
+    auto transform = coordinator.GetComponent<TransformComponent>(entityID);
     if (!transform) return;
     
-    // 创建魔法子弹
-    auto projectile = scene->CreateSprite("MagicProjectile", GetMagicColor(damageType), 8, 8);
-    if (projectile) {
-        auto projTransform = projectile.GetComponent<TransformComponent>();
-        auto projPhysics = projectile.AddComponent<PhysicsComponent>();
-        auto projBullet = projectile.AddComponent<BulletComponent>();
-        auto projCollision = projectile.AddComponent<CollisionComponent>();
-        
-        if (projTransform) {
-            projTransform->SetPosition(transform->GetScreenPosition());
-        }
-        
-        if (projPhysics) {
-            projPhysics->SetVelocity(0.0f, -600.0f);
-        }
-        
-        if (projBullet) {
-            projBullet->bulletType = BulletComponent::BulletType::Magic;
-            projBullet->damageType = damageType;
-            projBullet->damage = damage;
-            projBullet->friendly = true;
-            projBullet->lifetime = 1.5f;
-            projBullet->speed = 600.0f;
-            projBullet->color = GetMagicColor(damageType);
-        }
-        
-        if (projCollision) {
-            projCollision->shapeType = CollisionComponent::ShapeType::Circle;
-            projCollision->radius = 4.0f;
-        }
+    // 直接通过ECS系统创建魔法子弹实体
+    auto projectileEntityWeak = coordinator.CreateEntity();
+    auto projectileEntity = projectileEntityWeak.lock();
+    if (!projectileEntity) return;
+    
+    // 设置实体名称
+    projectileEntity->SetName("MagicProjectile");
+    
+    // 获取实体ID
+    auto entityID = projectileEntity->GetID();
+    
+    // 添加变换组件
+    auto projTransform = coordinator.AddComponent<TransformComponent>(entityID);
+    if (projTransform) {
+        projTransform->position = transform->position;
+    }
+    
+    // 添加精灵组件
+    auto projSprite = coordinator.AddComponent<SpriteComponent>(entityID);
+    if (projSprite) {
+        projSprite->SetColor(GetMagicColor(damageType));
+        projSprite->SetSize(8.0f, 8.0f);
+    }
+    
+    // 添加物理组件
+    auto projPhysics = coordinator.AddComponent<PhysicsComponent>(entityID);
+    if (projPhysics) {
+        projPhysics->velocity = { 0.0f, -600.0f };
+    }
+    
+    // 添加子弹组件
+    auto projBullet = coordinator.AddComponent<BulletComponent>(entityID);
+    if (projBullet) {
+        projBullet->bulletType = BulletComponent::BulletType::Magic;
+        projBullet->damageType = damageType;
+        projBullet->damage = damage;
+        projBullet->friendly = true;
+        projBullet->lifetime = 1.5f;
+        projBullet->speed = 600.0f;
+        projBullet->color = GetMagicColor(damageType);
+    }
+    
+    // 添加碰撞组件
+    auto projCollision = coordinator.AddComponent<CollisionComponent>(entityID);
+    if (projCollision) {
+        projCollision->shapeType = CollisionComponent::ShapeType::Circle;
+        projCollision->radius = 4.0f;
     }
 }
 

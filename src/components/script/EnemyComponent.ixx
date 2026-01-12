@@ -5,8 +5,6 @@ import <memory>;
 import <cmath>;
 import Framework;
 import Framework.GameObject;
-import Framework.Scene;
-import GameFramework;
 import StarSurvivor.Components.TransformComponent;
 import StarSurvivor.Components.SpriteComponent;
 import StarSurvivor.Components.PhysicsComponent;
@@ -14,6 +12,7 @@ import StarSurvivor.Components.WeaponComponent;
 import StarSurvivor.Components.PropertyComponent;
 import StarSurvivor.Components.ScriptComponent;
 import StarSurvivor.Components.ExperienceComponent;
+import StarSurvivor.Components.AudioComponent;
 
 export class EnemyComponent : public ScriptComponent {
 public:
@@ -29,11 +28,17 @@ public:
     bool CanSeePlayer() const;
     
     GameObject GetPlayer() const {
-        auto scene = GetCurrentScene(); if (!scene) return GameObject();
-        return scene->FindGameObject("Player");
+        // 直接通过ECS系统查找名称为"Player"的实体
+        auto& coordinator = ECS::GetCoordinator();
+        auto allEntities = coordinator.GetAllEntities();
+        for (auto entityID : allEntities) {
+            auto entity = coordinator.GetEntity(entityID).lock();
+            if (entity && entity->GetName() == "Player") {
+                return GameObject(entityID);
+            }
+        }
+        return GameObject();
     }
-
-    Scene* GetCurrentScene() const { return GetGameFramework().GetCurrentScene(); }
 
     EnemyType enemyType = EnemyType::Scout;
     Behavior behavior = Behavior::Straight;
@@ -48,6 +53,10 @@ public:
     float stateTimer = 0;
     bool isActive = true;
 
+    // 伤害和死亡处理
+    void TakeDamage(float amount);
+    void Die();
+
 protected:
     std::shared_ptr<TransformComponent> transform;
     std::shared_ptr<SpriteComponent> sprite;
@@ -55,4 +64,9 @@ protected:
     std::shared_ptr<WeaponComponent> weapon;
     std::shared_ptr<PropertyComponent> health;
     std::shared_ptr<ExperienceComponent> experience;
+    
+    // 音效组件
+    std::shared_ptr<SoundEffectComponent> shootSound;
+    std::shared_ptr<SoundEffectComponent> damageSound;
+    std::shared_ptr<SoundEffectComponent> deathSound;
 };

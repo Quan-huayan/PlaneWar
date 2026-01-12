@@ -7,8 +7,8 @@ export enum class UpgradeType {
 
 export struct UpgradeOption {
     UpgradeType type;
-    std::string name;
-    std::string description;
+    std::wstring name;
+    std::wstring description;
     float value = 0;
     std::string icon;
     int tier = 1;

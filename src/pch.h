@@ -1,5 +1,8 @@
 #pragma once
 
+// 防止Windows头文件定义max和min宏
+#define NOMINMAX
+
 //Windows
 #include <wrl.h>
 #include <windows.h>
@@ -13,16 +16,36 @@
 #include <DispatcherQueue.h>
 #include <winrt/Windows.Foundation.h>
 
+// Standard library
+#include <algorithm>
+
+// Audio
+#include <mmdeviceapi.h>
+#include <audioclient.h>
+#include <avrt.h>
+#include <mfidl.h>
+#include <mfapi.h>
+#include <mfreadwrite.h>
+
+#pragma comment(lib, "avrt.lib")
+#pragma comment(lib, "mfplat.lib")
+#pragma comment(lib, "mfreadwrite.lib")
+#pragma comment(lib, "mfuuid.lib")
+#pragma comment(lib, "winmm.lib")
+
 //DirectX
 #include <d3d11.h>
 #include <d3d11_4.h>
 #include <d2d1_1.h>
 #include <d2d1_2.h>
 #include <d2d1_3.h>
+#include <dxgi1_2.h>
 #include <dwrite.h>
 
 #pragma comment(lib, "d2d1.lib")
 #pragma comment(lib, "dwrite.lib")
+
+#include <regex>
 
 // DLL export macros
 #ifdef STAR_SURVIVOR_EXPORTS
@@ -105,9 +128,9 @@
     std::chrono::duration __log_time_span__##y = std::chrono::duration_cast<std::chrono::steady_clock::duration> (__log_clock_end__##y-__log_clock_start__##y); \
     y##_LOG_TRACE ( #x " Duration time: " + std::to_string(__log_time_span__##y.count()))
 
-// Config : 1600*900
-const int WINDOW_WIDTH = 800;
-const int WINDOW_HEIGHT = 600;
+// Config : 1200*900
+const int WINDOW_WIDTH = 1200;
+const int WINDOW_HEIGHT = 900;
 const int WINDOW_AUTO_EXPIRE_SCALE = 1.5;
 
 const int STORY_MARGIN = 200;

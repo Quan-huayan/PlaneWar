@@ -1,5 +1,5 @@
 module;
-#include "../../pch.h"
+#include "pch.h"
 
 export module Framework.Graphics;
 
@@ -57,27 +57,33 @@ public:
     // 获取上下文
     ID2D1DeviceContext* GetD2DContext() { return d2dContext.Get(); }
     
+    // 垂直同步设置
+    void SetVSync(bool enabled);
+    bool GetVSync() const { return vsyncEnabled; }
+    
 private:
     HWND hwnd;
     UINT width;
     UINT height;
+    bool vsyncEnabled;
     
     // WinRT Composition 对象
     Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositor> compositor;
     Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositionTarget> target;
     Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositorInterop> compositorInterop;
     Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ISpriteVisual> rootVisual;
-    Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositionGraphicsDevice> graphicsDevice;
-    Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositionDrawingSurface> drawingSurface;
     
-    // D3D11 设备
+    // D3D11 设备和交换链
     Microsoft::WRL::ComPtr<ID3D11Device> d3d11Device;
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> d3d11DeviceContext;
+    Microsoft::WRL::ComPtr<IDXGISwapChain> dxgiSwapChain;
+    Microsoft::WRL::ComPtr<IDXGISwapChain1> dxgiSwapChain1;
 
     // D2D 对象
     Microsoft::WRL::ComPtr<ID2D1Factory2> d2dFactory;
     Microsoft::WRL::ComPtr<ID2D1Device> d2dDevice;
     Microsoft::WRL::ComPtr<ID2D1DeviceContext> d2dContext;
-    Microsoft::WRL::ComPtr<ID2D1Bitmap1> surfaceBitmap;
+    Microsoft::WRL::ComPtr<ID2D1Bitmap1> backBufferBitmap;
     
     // DWrite 对象
     Microsoft::WRL::ComPtr<IDWriteFactory> dwriteFactory;
@@ -94,9 +100,10 @@ private:
     
     bool InitializeCOM();
     bool InitializeComposition(HWND hwnd);
+    bool InitializeD3D11();
     bool InitializeD2D();
     bool InitializeDWrite();
-    bool CreateDrawingSurface();
+    bool CreateSwapChain();
     
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> CreateBrush(const ColorF& color);
 };

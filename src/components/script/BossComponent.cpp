@@ -10,10 +10,28 @@ import StarSurvivor.Components.PropertyComponent;
 
 void BossComponent::Start() {
     EnemyComponent::Start();
+    behavior = Behavior::Stationary;
     currentPhase = BossPhase::Phase1;
     if (health && health->HasProperty(PropertyType::Health)) {
         phaseHealthThreshold = health->GetMaxValue(PropertyType::Health) * 0.66f;
         phaseHealthThreshold2 = health->GetMaxValue(PropertyType::Health) * 0.33f;
+    }
+    
+    // 如果有行为字符串，解析它
+    if (!behaviorString.empty()) {
+        float moveSpeed = 0, attackRate = 0, healthMultiplier = 0, damageMultiplier = 0;
+        BehaviorParser::ParseBossBehavior(behaviorString, moveSpeed, attackRate, healthMultiplier, damageMultiplier, phases, specialAbilities);
+        
+        // 应用解析出的属性
+        this->moveSpeed = moveSpeed;
+        if (weapon) {
+            weapon->fireRate *= attackRate;
+            weapon->damage *= damageMultiplier;
+        }
+        if (health) {
+            health->SetCurrentValue(PropertyType::Health, health->GetCurrentValue(PropertyType::Health) * healthMultiplier);
+            health->SetMaxValue(PropertyType::Health, health->GetMaxValue(PropertyType::Health) * healthMultiplier);
+        }
     }
 }
 
@@ -45,13 +63,13 @@ void BossComponent::UpdatePhaseBehavior(float deltaTime) {
     phaseTimer += deltaTime;
     switch (currentPhase) {
     case BossPhase::Phase1:
-        if (phaseTimer >= 3.0f) { PerformSpecialAttack(); phaseTimer = 0; }
+        if (phaseTimer >= 3.0f) { PerformSpecialAttack(); phaseTimer = 0; behavior = Behavior::Stationary; }
         break;
     case BossPhase::Phase2:
-        if (phaseTimer >= 2.0f) { PerformDoubleAttack(); phaseTimer = 0; }
+        if (phaseTimer >= 2.0f) { PerformDoubleAttack(); phaseTimer = 0; behavior = Behavior::Chase; }
         break;
     case BossPhase::Phase3:
-        if (phaseTimer >= 1.0f) { PerformRapidFire(); phaseTimer = 0; }
+        if (phaseTimer >= 1.0f) { PerformRapidFire(); phaseTimer = 0; behavior = Behavior::Circle;}
         break;
     default: break;
     }
@@ -74,4 +92,27 @@ void BossComponent::PerformRapidFire() {
     if (!transform || !weapon) return;
     PointF pos = transform->GetScreenPosition();
     for (int i = 0; i < 3; ++i) weapon->Shoot(pos, transform->rotation + (i * 10.0f - 10.0f));
+}
+
+void BossComponent::SetBehaviorString(const std::string& behaviorString) {
+    this->behaviorString = behaviorString;
+    
+    // 解析行为字符串
+    float moveSpeed = 0, attackRate = 0, healthMultiplier = 0, damageMultiplier = 0;
+    BehaviorParser::ParseBossBehavior(behaviorString, moveSpeed, attackRate, healthMultiplier, damageMultiplier, phases, specialAbilities);
+    
+    // 应用解析出的属性
+    this->moveSpeed = moveSpeed;
+    if (weapon) {
+        weapon->fireRate *= attackRate;
+        weapon->damage *= damageMultiplier;
+    }
+    if (health) {
+        health->SetCurrentValue(PropertyType::Health, health->GetCurrentValue(PropertyType::Health) * healthMultiplier);
+        health->SetMaxValue(PropertyType::Health, health->GetMaxValue(PropertyType::Health) * healthMultiplier);
+    }
+}
+
+std::string BossComponent::GetBehaviorString() const {
+    return behaviorString;
 }

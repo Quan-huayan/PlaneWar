@@ -1,7 +1,7 @@
 // LevelSelectScene.ixx
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 export module StarSurvivor.Game.Scenes:LevelSelectScene;
 
@@ -14,6 +14,7 @@ import StarSurvivor.Systems.StorySystem;
 import StarSurvivor.Components.GameStateComponent;
 import StarSurvivor.Game.Views;
 import StarSurvivor.Systems.InputSystem;
+import StarSurvivor.Systems.Story.StoryManager;
 
 // 选关场景类
 export class LevelSelectScene : public Scene {
@@ -48,21 +49,16 @@ public:
         auto& viewManager = ViewManager::GetInstance();
         viewManager.Initialize();
         
-        // 创建并初始化背景视图
-        if(backgroundView = viewManager.GetView<BackgroundView>();!backgroundView)
-        {
-            backgroundView = std::make_shared<BackgroundView>();
-        }
-        backgroundView->SetVisible(true);
-        
-        // 创建并初始化选关视图
-        levelSelectView = std::make_shared<LevelSelectView>();
-        levelSelectView->Initialize();
-        levelSelectView->SetVisible(true);
-        
-        // 添加到视图管理器
-        viewManager.AddView(backgroundView, ViewManager::ViewLayer::Background);
-        viewManager.AddView(levelSelectView, ViewManager::ViewLayer::UI);
+        // 使用新的注册方法为场景注册视图
+        backgroundView = viewManager.RegisterViewForScene<BackgroundView>(GetName(), ViewManager::ViewLayer::Background);
+        levelSelectView = viewManager.RegisterViewForScene<LevelSelectView>(GetName(), ViewManager::ViewLayer::UI);
+
+        levelSelectView->SetLevelSelectCallback([this](int level) 
+        { SelectLevel(level);}
+        );
+        levelSelectView->SetBackCallback([this]() { GetGameFramework().GetSceneManager().SetActiveScene("StartScene"); });
+
+        viewManager.Resize();
     }
     
     void Update(float deltaTime) override {
@@ -74,9 +70,9 @@ public:
         // 清理选关场景资源
         LOG_INFO("清理选关场景资源...");
         
-        // 清理视图
+        // 清理视图（只注销当前场景的视图）
         auto& viewManager = ViewManager::GetInstance();
-        viewManager.ClearAllViews();
+        viewManager.UnregisterViewsForScene(GetName());
     }
     
     void OnActivated() override {

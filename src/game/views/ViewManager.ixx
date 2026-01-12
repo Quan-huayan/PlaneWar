@@ -1,18 +1,17 @@
 // ViewManager.ixx
-export module StarSurvivor.Game.Views:ViewManager;
+export module StarSurvivor.Game.Views.ViewManager;
 
 import <vector>;
 import <memory>;
 import <typeindex>;
 import <concepts>;
+import <unordered_map>;
+import <string>;
+import Utils;
+import Logger;
 import Framework;
 import StarSurvivor.Components.GameStateComponent;
-import :BaseView;
-import :BackgroundView;
-import :PauseView;
-import :GameOverView;
-import :HealthBarView;
-import :EffectView;
+import StarSurvivor.Game.Views.BaseView;
 
 // 视图管理器（单例模式）
 export class ViewManager {
@@ -124,9 +123,117 @@ public:
         return ViewLayer::UI; // 默认返回UI层
     }
     
+    // 处理窗口大小变化
+    void Resize(int width, int height) {
+        size.width = width;
+        size.height = height;
+        for (auto& viewInfo : views) {
+            viewInfo.view->Resize(width, height);
+        }
+    }
+
+    void Resize()
+    {
+        for (auto& viewInfo : views) {
+            viewInfo.view->Resize(size.width, size.height);
+        }
+    }
+    
+    // 为场景注册视图（如果已存在则获取，不存在则创建）
+    template <std::derived_from<BaseView> T, typename... Args>
+    std::shared_ptr<T> RegisterViewForScene(const std::string& sceneName, ViewLayer layer = ViewLayer::UI, Args&&... args) {
+        // 判断是否已经注册，未注册的注册
+        if(auto sceneRegistration = sceneRegistrations.find(sceneName); sceneRegistration == sceneRegistrations.end())
+        {
+            sceneRegistrations.insert({sceneName, {typeid(T)}});
+        }
+        else if(auto viewRegistration = std::find(sceneRegistration -> second.begin(), sceneRegistration -> second.end(), typeid(T)); viewRegistration == sceneRegistration -> second.end())
+        {
+            sceneRegistration -> second.push_back(typeid(T));
+        }
+
+        // 先尝试获取已注册的视图
+        auto viewRegistration = viewRegistrations.find(typeid(T));
+        if (viewRegistration != viewRegistrations.end()) {
+            return std::dynamic_pointer_cast<T>(views[viewRegistration->second].view);
+        }
+        
+        // 如果不存在，则创建新视图并注册视图
+        auto viewNew = std::make_shared<T>(std::forward<Args>(args)...);
+        auto viewNewInput = std::static_pointer_cast<BaseView>(viewNew);
+        views.emplace_back(viewNewInput, layer, typeid(T));
+        viewRegistrations.insert({typeid(T), views.size()-1});
+        viewNew->Initialize();
+        viewNew->SetVisible(false); // 默认不可见
+        return std::move(viewNew);
+    }
+    
+    // 为场景批量注销视图
+    void UnregisterViewsForScene(const std::string& sceneName) {
+        // 先消除注册信息
+        for (auto it = sceneRegistrations.begin(); it != sceneRegistrations.end();) {
+            if (it->first == sceneName) {
+                it = sceneRegistrations.erase(it);
+            } else {
+                ++it;
+            }
+        }
+
+        CleanViews();
+    }
+
+    //根据注册信息清理视图
+    void CleanViews()
+    {
+        viewRegistrations.clear(); // 有View销毁，所以需要重新登记
+        for (auto it = views.begin(); it != views.end();) {
+            bool tagFound = false;
+            for(auto& registration: sceneRegistrations)
+            {
+                if (auto t = std::find(registration.second.begin(), registration.second.end(), it->viewType); t != registration.second.end())
+                {
+                    tagFound = true;
+                    break;
+                }
+            }
+            if (!tagFound)
+            {
+                it = views.erase(it);
+            }
+            else ++it;
+        }
+        for (int i=0;i<views.size();i++)
+        {
+            viewRegistrations.insert({views[i].viewType,i});
+        }
+    }
+    
+    // 获取指定场景的所有视图
+    std::vector<std::shared_ptr<BaseView>> GetViewsForScene(const std::string& sceneName) {
+        std::vector<std::shared_ptr<BaseView>> sceneViews;
+        if (auto registration = sceneRegistrations.find(sceneName); registration != sceneRegistrations.end()) {
+            for (auto& viewType : registration->second) {
+                if(auto viewRegistration = viewRegistrations.find(viewType); viewRegistration != viewRegistrations.end())
+                sceneViews.push_back(views[viewRegistration->second].view);
+            }
+        }
+        return std::move(sceneViews);
+    }
+    
+    // 获取特定类型视图
+    template <std::derived_from<BaseView> T>
+    std::shared_ptr<T> GetView(const std::string& sceneName) {
+        auto viewRegistration = viewRegistrations.find(sceneName);
+        if (viewRegistration != viewRegistrations.end()) {
+            return std::dynamic_pointer_cast<T>(views[viewRegistration.second].view);
+        }
+        return nullptr;
+    }
+    
 private:
+    SizeF size = {0,0};
     // 私有构造函数（单例模式）
-    ViewManager() = default;
+    ViewManager() :views(),viewRegistrations(),sceneRegistrations() {}
     
     // 禁止拷贝和移动
     ViewManager(const ViewManager&) = delete;
@@ -144,4 +251,8 @@ private:
     
     // 视图列表
     std::vector<ViewInfo> views;
+
+    // 场景、视图注册信息
+    std::unordered_map<std::type_index, std::size_t> viewRegistrations;//记录索引，避免迭代器/指针失效。
+    std::unordered_map<std::string, std::vector<std::type_index>> sceneRegistrations;
 };

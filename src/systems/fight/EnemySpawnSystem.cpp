@@ -1,7 +1,7 @@
 // EnemySpawnSystem.cpp
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 #ifdef ENEMYSPAWN_LOG
 #define ENEMYSPAWN_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -14,6 +14,7 @@ module StarSurvivor.Systems.EnemySpawnSystem;
 import <string>;
 import Logger;
 import GameFramework;
+import StarSurvivor.Events;
 import StarSurvivor.Components.BossComponent;
 import StarSurvivor.Components.SpriteComponent;
 import StarSurvivor.Systems.GameManagerSystem;
@@ -24,6 +25,7 @@ import StarSurvivor.Systems.Tools.EnemyUtils;
 void EnemySpawnSystem::Initialize() {
     waveTimer = 0;
     currentWave = 0;
+    currentLevel = 1;
     spawnTimer = 0;
     
     // 初始化敌人类型权重
@@ -34,17 +36,40 @@ void EnemySpawnSystem::Initialize() {
         {EnemyComponent::EnemyType::Carrier, 10},
         {EnemyComponent::EnemyType::Jammer, 10}
     };
+    
+    // 初始化波次生成器
+    InitializeWaveGenerator();
+    LoadLevelConfig(currentLevel);
+
+    // 注册游戏启动事件
+    eventManager->Subscribe<GameStartEvent>([this](ECS::EntityID entityID, std::shared_ptr<GameStartEvent> event)
+    {
+        LoadLevelConfig(event -> level + 1);
+    });
+
+    eventManager->Subscribe<BossDefeatedEvent>([this](ECS::EntityID entityID, std::shared_ptr<BossDefeatedEvent> event)
+    {
+        OnGameClear();
+    });
 }
 
 void EnemySpawnSystem::Update(float deltaTime) {
+    static bool first = true;
     auto gameState = GetGameState();
     if (!gameState || gameState->isPaused) return;
     
     waveTimer += deltaTime;
     spawnTimer += deltaTime;
     
+    if(first)
+    {
+        gameState->isBossActive = false;
+        first = false;
+    }
+
     // 检查是否需要生成Boss
     if (!gameState->isBossActive && waveTimer >= bossSpawnInterval) {
+        gameState->isBossActive = true;
         SpawnBoss();
         waveTimer = 0;
         return;
@@ -61,14 +86,15 @@ void EnemySpawnSystem::Update(float deltaTime) {
         IncreaseDifficulty();
         waveTimer = 0;
     }
+    
+    // 检查游戏是否通关
+    if (CheckGameClear()) {
+        OnGameClear();
+    }
 }
 
 void EnemySpawnSystem::SpawnWave() {
     currentWave++;
-    
-    // 根据波次决定敌人数量
-    int enemyCount = baseEnemyCount + (currentWave * 2);
-    enemyCount = std::min(enemyCount, maxEnemiesPerWave);
     
     // 检查屏幕上的敌人数量
     auto enemies = ECS::GetCoordinator().GetEntitiesWithComponents<EnemyComponent>();
@@ -76,22 +102,98 @@ void EnemySpawnSystem::SpawnWave() {
         return; // 敌人数量达到上限，跳过本次波次
     }
     
-    // 生成敌人，考虑延迟
-    for (int i = 0; i < enemyCount; i++) {
-        // 简单的延迟机制，通过i控制
-        float delay = i * enemySpawnDelay;
-        // 这里可以使用定时器或协程实现更精确的延迟
-        SpawnRandomEnemy();
+    // 使用波次配置生成敌人
+    if (!currentLevelConfig.waves.empty()) {
+        int waveIndex = (currentWave - 1) % currentLevelConfig.waves.size();
+        SpawnWaveFromConfig(currentLevelConfig.waves[waveIndex]);
+    } else {
+        // 后备方案：随机生成敌人
+        int enemyCount = baseEnemyCount + (currentWave * 2);
+        enemyCount = std::min(enemyCount, maxEnemiesPerWave);
+        
+        for (int i = 0; i < enemyCount; i++) {
+            float delay = i * enemySpawnDelay;
+            SpawnRandomEnemy();
+        }
+    }
+}
+
+void EnemySpawnSystem::InitializeWaveGenerator() {
+    // 加载所有预设关卡配置
+    levelConfigs = WaveGenerator::GetAllPresetLevels();
+}
+
+void EnemySpawnSystem::LoadLevelConfig(int level) {
+    if (levelConfigs.find(level) != levelConfigs.end()) {
+        currentLevelConfig = levelConfigs[level];
+        currentLevel = level;
+    } else {
+        // 加载默认关卡配置
+        currentLevelConfig = WaveGenerator::GetPresetLevel(1);
+        currentLevel = 1;
+    }
+}
+
+void EnemySpawnSystem::SpawnWaveFromConfig(const WaveConfig& waveConfig) {
+    auto scene = GetCurrentScene();
+    if (!scene) return;
+    
+    // 生成普通敌人
+    float spawnX = 0, spawnY = 0;
+    int side = rand() % 4;
+    
+    switch (side) {
+    case 0: // 上边
+        spawnX = rand() % WINDOW_WIDTH;
+        spawnY = 50;
+        break;
+    case 1: // 右边
+        spawnX = WINDOW_WIDTH - 50;
+        spawnY = rand() % WINDOW_HEIGHT;
+        break;
+    case 2: // 下边
+        spawnX = rand() % WINDOW_WIDTH;
+        spawnY = WINDOW_HEIGHT - 50;
+        break;
+    case 3: // 左边
+        spawnX = 50;
+        spawnY = rand() % WINDOW_HEIGHT;
+        break;
     }
     
-    // 每5波生成一个精英
-    if (currentWave % 5 == 0) {
+    for (const auto& enemy : waveConfig.enemies) {
+        SpawnEnemyAtPosition(enemy.first, spawnX, spawnY);
+        
+        // 随机生成下一个敌人的位置
+        side = rand() % 4;
+        switch (side) {
+        case 0: // 上边
+            spawnX = rand() % WINDOW_WIDTH;
+            spawnY = 50;
+            break;
+        case 1: // 右边
+            spawnX = WINDOW_WIDTH - 50;
+            spawnY = rand() % WINDOW_HEIGHT;
+            break;
+        case 2: // 下边
+            spawnX = rand() % WINDOW_WIDTH;
+            spawnY = WINDOW_HEIGHT - 50;
+            break;
+        case 3: // 左边
+            spawnX = 50;
+            spawnY = rand() % WINDOW_HEIGHT;
+            break;
+        }
+    }
+    
+    // 生成精英敌人
+    if (waveConfig.hasElite) {
         SpawnEliteEnemy();
     }
     
-    // 每10波生成一个特殊波次
-    if (currentWave % 10 == 0) {
-        SpawnSpecialWave(WaveType::Mixed);
+    // 生成Boss
+    if (waveConfig.hasBoss) {
+        SpawnBoss();
     }
 }
 
@@ -103,7 +205,6 @@ void EnemySpawnSystem::SpawnEnemyAtPosition(EnemyComponent::EnemyType type, floa
     auto enemy = EntityFactory::CreateEnemy(
         scene,
         "Enemy",
-        EnemyUtils::GetEnemyColor(type),
         32,
         32,
         x,
@@ -183,7 +284,6 @@ void EnemySpawnSystem::SpawnRandomEnemy() {
     auto enemy = EntityFactory::CreateEnemy(
         scene,
         "Enemy",
-        EnemyUtils::GetEnemyColor(enemyType),
         32,
         32,
         spawnX,
@@ -230,8 +330,11 @@ void EnemySpawnSystem::SpawnBoss() {
         auto bossComp = boss.AddScriptComponent<BossComponent>();
         if (bossComp) {
             bossComp->enemyType = EnemyComponent::EnemyType::Destroyer;
-            bossComp->scoreValue = 1000;
-            bossComp->moveSpeed = 100.0f;
+            //bossComp->scoreValue = 1000 * currentLevel;
+            
+            // 获取当前关卡的Boss行为字符串
+            std::string behaviorString = GetBossBehaviorStringForLevel(currentLevel);
+            bossComp->SetBehaviorString(behaviorString);
         }
         
         // 设置游戏状态
@@ -252,4 +355,60 @@ Scene* EnemySpawnSystem::GetCurrentScene() {
 
 std::shared_ptr<GameStateComponent> EnemySpawnSystem::GetGameState() {
     return std::move(ECS::GetCoordinator().GetSystemManager().GetSystem<GameManagerSystem>()->GetGlobalGameState());
+}
+
+int EnemySpawnSystem::GetCurrentLevel() const {
+    return currentLevel;
+}
+
+void EnemySpawnSystem::SetCurrentLevel(int level) {
+    currentLevel = level;
+}
+
+std::string EnemySpawnSystem::GetBossBehaviorStringForLevel(int level) {
+    switch (level) {
+    case 1:
+        // 第一关Boss：基础属性，简单攻击模式
+        return "moveSpeed:100.0;attackRate:1.0;health:5.0;damage:1.5;phases:Phase1,Phase2;abilities:SpecialAttack,DoubleAttack;";
+    case 2:
+        // 第二关Boss：速度更快，攻击更频繁
+        return "moveSpeed:120.0;attackRate:1.2;health:8.0;damage:2.0;phases:Phase1,Phase2,Phase3;abilities:SpecialAttack,DoubleAttack,RapidFire;";
+    case 3:
+        // 第三关Boss：高生命值，高伤害，快速攻击
+        return "moveSpeed:140.0;attackRate:1.5;health:12.0;damage:2.5;phases:Phase1,Phase2,Phase3;abilities:SpecialAttack,DoubleAttack,RapidFire,UltimateAttack;";
+    default:
+        // 默认Boss行为
+        return "moveSpeed:100.0;attackRate:1.0;health:5.0;damage:1.5;phases:Phase1,Phase2;abilities:SpecialAttack;";
+    }
+}
+
+bool EnemySpawnSystem::CheckGameClear() {
+    auto gameState = GetGameState();
+    if (!gameState) return false;
+    
+    // 检查是否满足通关条件：击败当前关卡的Boss
+    // 这里假设当Boss被击败且当前是最后一波时，游戏通关
+    /*if (currentLevel >= 3 && !gameState->isBossActive) {
+        // 检查是否所有敌人都已被清除
+        auto enemies = ECS::GetCoordinator().GetEntitiesWithComponents<EnemyComponent>();
+        if (enemies.empty()) {
+            return true;
+        }
+    }*/
+    
+    return false;
+}
+
+void EnemySpawnSystem::OnGameClear() {
+    auto gameState = GetGameState();
+    if (!gameState) return;
+    
+    LOG_INFO("游戏通关！当前关卡: " + std::to_string(currentLevel));
+    
+    // 发出游戏通关事件
+    ECS::GetCoordinator().GetEventManager().Emit<GameClearEvent>(0, currentLevel);
+    
+    // 设置游戏状态为通关
+    gameState->isGameOver = true;
+    gameState->isGameClear = true;
 }

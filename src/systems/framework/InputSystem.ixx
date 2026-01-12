@@ -1,6 +1,6 @@
 module;
 
-#include "../../pch.h"
+#include "pch.h"
 
 #ifdef INPUT_SYSTEM_LOG
 #define INPUT_SYSTEM_LOG_TRACE(msg) INPUT_SYSTEM_LOG_TRACE(msg)
@@ -15,7 +15,8 @@ import Logger;
 import Utils;
 import Framework;
 import StarSurvivor.Events;
-
+import StarSurvivor.Components.PlayerShipComponent;
+import StarSurvivor.Components.PropertyComponent;
 
 // 输入系统
 export class InputSystem : public ECS::System {
@@ -59,6 +60,7 @@ public:
     void Update(float deltaTime) override {
         // 更新输入状态
         UpdateKeyStates();
+        CheckCheat();
     }
     
     // 订阅按键事件
@@ -183,11 +185,14 @@ public:
 
     void OnMouseMove(int x, int y) {
         SetMousePosition(static_cast<float>(x), static_cast<float>(y));
+        ECS::GetCoordinator().GetEventManager().Emit<MouseMoveEvent>(ECS::INVALID_ENTITY_ID, x, y);
     }
 
     void OnMouseDown(int x, int y, int button) {
         INPUT_SYSTEM_LOG_TRACE("Mouse Button Down: " + std::to_string(button) + " at (" + std::to_string(x) + ", " + std::to_string(y) + ")");
         SetMousePosition(static_cast<float>(x), static_cast<float>(y));
+        // 触发鼠标单击事件
+        if(inputState.mouse.buttons[button] != true) ECS::GetCoordinator().GetEventManager().Emit<MouseClickEvent>(ECS::INVALID_ENTITY_ID, x, y, button);
         SetMouseButton(button, true);
     }
 
@@ -195,6 +200,37 @@ public:
         INPUT_SYSTEM_LOG_TRACE("Mouse Button Up: " + std::to_string(button) + " at (" + std::to_string(x) + ", " + std::to_string(y) + ")");
         SetMousePosition(static_cast<float>(x), static_cast<float>(y));
         SetMouseButton(button, false);
+    }
+
+    void CheckCheat()
+    {
+        if(tagCheat == 0)
+        {
+            if(GetKey('A') && GetKey('W') && GetKey('S') && GetKey('D'))
+            {
+                tagCheat = 1;
+            }
+            else tagCheat = 0;
+        }
+        else if(tagCheat == 1)
+        {
+            if(GetKey('H') && GetKey('J') && GetKey('K'))
+            {
+                tagCheat = 2;
+            }
+            else tagCheat = 1;
+        }
+        else if(tagCheat == 2)
+        {
+            if(GetKey('A'))
+            {
+                auto players = ECS::GetCoordinator().GetEntitiesWithComponents<PlayerShipComponent>();
+                auto player = players[0];
+                auto property = ECS::GetCoordinator().GetComponent<PropertyComponent>(player);
+                property->SetMaxValue(PropertyType::Health, 114514);
+                property->SetCurrentValue(PropertyType::Health, 114514);
+            }   
+        }
     }
     
 private:
@@ -209,4 +245,6 @@ private:
     std::vector<KeyPressEventCallback> keyPressCallbacks;
     std::vector<KeyInputEventCallback> keyInputCallbacks;
     std::unordered_set<int> pressedKeys;
+
+    int tagCheat = 0;
 };
