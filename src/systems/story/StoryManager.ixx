@@ -1,15 +1,14 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Story.StoryManager;
 
-import <string>;
-import <vector>;
+import std;
+
 import <unordered_map>;
-import <memory>;
-import <random>;
-import <functional>;
+import std;
+
 import Framework;
 import StarSurvivor.Game.Views.StoryView;
 import StarSurvivor.Systems.Story.StoryNode;

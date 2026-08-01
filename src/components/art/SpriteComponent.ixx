@@ -1,8 +1,7 @@
 export module StarSurvivor.Components.SpriteComponent;
 
-import <string>;
-import <memory>;
-import <sstream>;
+import std;
+
 import Utils;
 import Framework;
 
@@ -16,7 +15,7 @@ public:
         }
     }
     void Deserialize(std::stringstream& ss) override 
-        { ss >> assetName >> size.width >> size.height,LoadAsset();}
+        { ss >> assetName >> size.width >> size.height;LoadAsset();}
     void SetAsset(const std::string& name) { assetName = name,LoadAsset(),dirty = true;}
     void SetAsset(std::shared_ptr<Resource> a) { resource = std::move(a), dirty = true; }
     SizeF GetSize() { return size; }

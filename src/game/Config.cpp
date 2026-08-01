@@ -1,7 +1,5 @@
 module StarSurvivor.Game.Config;
-import <sstream>;
-import <iostream>;
-import <cstdio>;
+import std;
 
 ConfigManager::ConfigManager(const std::string& envFilePath) {
     ParseEnvFile(envFilePath);

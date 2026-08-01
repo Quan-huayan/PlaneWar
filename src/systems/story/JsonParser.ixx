@@ -1,15 +1,13 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Story.JsonParser;
 
-import <string>;
-import <vector>;
+import std;
+
 import <unordered_map>;
-import <cstdio>;
-import <sstream>;
-import <algorithm>;
+import std;
 
 export class JsonParser {
 public:

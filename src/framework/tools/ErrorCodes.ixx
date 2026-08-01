@@ -1,9 +1,11 @@
 // ErrorCodes.ixx
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module Framework.Tools.ErrorCodes;
+
+import std;
 
 /// <summary>
 /// 错误码枚举，定义了系统中可能出现的各种错误类型

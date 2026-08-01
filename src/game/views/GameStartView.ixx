@@ -6,8 +6,7 @@ import StarSurvivor.Game.Views.BaseView;
 import StarSurvivor.Game.Views.ButtonView;
 import UIExtensions;
 
-import <memory>;
-import <functional>;
+import std;
 
 // 游戏开始视图类
 export class GameStartView : public BaseView {

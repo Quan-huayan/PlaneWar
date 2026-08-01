@@ -1,8 +1,6 @@
 export module StarSurvivor.Systems.UpgradeSystem;
 
-import <vector>;
-import <set>;
-import <string>;
+import std;
 
 import Framework;
 import Framework.GameObject;

@@ -1,10 +1,11 @@
 // ResourceManifest.ixx
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module Framework.ResourceManifest;
-import <string>;
+import std;
+
 import <unordered_map>;
 
 namespace Framework {

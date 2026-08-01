@@ -1,9 +1,10 @@
 export module StarSurvivor.Components.AnimationComponent;
 
-import <string>;
-import <vector>;
+import std;
+
 import <unordered_map>;
-import <functional>;
+import std;
+
 import Utils;
 
 import Framework;

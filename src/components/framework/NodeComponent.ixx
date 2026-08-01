@@ -2,8 +2,7 @@
 
 export module StarSurvivor.Components.NodeComponent;
 
-import <vector>;
-
+import std;
 
 import Framework;
 

@@ -1,6 +1,6 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 #ifdef ENTITY_NUMBER_LOG
 #define ENTITY_NUMBER_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -10,12 +10,7 @@ module;
 
 export module Framework.ECS:Coordinator;
 
-import <memory>;
-import <typeindex>;
-import <concepts>;
-import <mutex>;
-import <functional>;
-import <queue>;
+import std;
 
 import :Types;
 import :Component;

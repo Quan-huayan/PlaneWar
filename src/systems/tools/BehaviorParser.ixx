@@ -1,5 +1,7 @@
 export module StarSurvivor.Systems.Tools.BehaviorParser;
 
+import std;
+
 export class BehaviorParser {
 public:
     // 解析敌人行为特征字符串

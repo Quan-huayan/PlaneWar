@@ -1,11 +1,11 @@
+module;
+
+#include <depend.h>
+#include <macros.h>
+
 module Framework.Sound;
 
-import <iostream>;
-import <fstream>;
-import <vector>;
-import <string>;
-import <memory>;
-import <unordered_map>;
+import std;
 import Utils;
 import Logger;
 

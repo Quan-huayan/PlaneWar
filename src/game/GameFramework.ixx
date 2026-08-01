@@ -1,11 +1,12 @@
 module;
 
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 export module GameFramework;
 
-import <memory>;
-import <chrono>;
+import std;
+
 import Logger;
 import Utils;
 import Framework;

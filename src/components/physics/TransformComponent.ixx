@@ -1,7 +1,7 @@
 export module StarSurvivor.Components.TransformComponent;
 
-import <string>;
-import <sstream>;
+import std;
+
 import Utils;
 import Framework.ECS;
 

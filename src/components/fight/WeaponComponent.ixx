@@ -1,6 +1,7 @@
 export module StarSurvivor.Components.WeaponComponent;
 
-import <string>;
+import std;
+
 import Utils;
 import Framework;
 import Framework.Scene;

@@ -1,5 +1,7 @@
 export module StarSurvivor.Systems.UpgradeTypes;
 
+import std;
+
 export enum class UpgradeType {
     WeaponDamage, WeaponFireRate, WeaponSpread, WeaponPierce,
     HealthIncrease, MovementSpeed, SpecialCooldown, NewWeapon, NewAbility

@@ -1,10 +1,11 @@
 module;
-#include "pch.h"
+
+#include "depend.h"
 
 export module Framework.DrawCommands;
 
-import <string>;
-import <memory>;
+import std;
+
 import Utils;
 
 using namespace Microsoft::WRL;

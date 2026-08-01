@@ -1,4 +1,8 @@
 // src/Core/Utils/Logger.cpp
+module;
+
+#include "depend.h"
+
 module Logger;
 
 // LogMessage方法实现

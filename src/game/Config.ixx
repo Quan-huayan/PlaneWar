@@ -1,6 +1,7 @@
 export module StarSurvivor.Game.Config;
 
-import <string>;
+import std;
+
 import <unordered_map>;
 
 export struct PlayerConfig {

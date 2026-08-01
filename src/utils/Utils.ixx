@@ -2,15 +2,12 @@
 
 module;
 
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 export module Utils;
 
-import <string>;
-import <sstream>;
-import <cmath>;
-import <memory>;
-import <typeindex>;
+import std;
 
 // Basic types
 using int8 = int8_t;

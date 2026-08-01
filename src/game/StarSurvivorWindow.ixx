@@ -1,10 +1,11 @@
 module;
 
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 export module StarSurvivor.Window;
 
-import <chrono>;
+import std;
 
 import StarSurvivor.Game;
 import Framework;

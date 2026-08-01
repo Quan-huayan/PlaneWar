@@ -1,13 +1,10 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module Framework.ECS:EventSystem;
 
-import <string>;
-import <functional>;
-import <memory>;
-import <mutex>;
+import std;
 
 import Logger;
 import :Event;

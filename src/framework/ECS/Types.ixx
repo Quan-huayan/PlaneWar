@@ -1,5 +1,7 @@
 export module Framework.ECS:Types;
 
+import std;
+
 namespace ECS {
 
 // 组件ID类型

@@ -1,9 +1,6 @@
 export module Framework.ECS:Entity;
 
-import <concepts>;
-import <functional>;
-import <memory>;
-import <string>;
+import std;
 
 import :Types;
 import :Component;

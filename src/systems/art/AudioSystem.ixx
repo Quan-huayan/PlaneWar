@@ -1,8 +1,7 @@
 export module StarSurvivor.Systems.AudioSystem;
 
-import <memory>;
-import <vector>;
-import <string>;
+import std;
+
 import Framework;
 import Framework.Sound;
 import StarSurvivor.Components.AudioComponent;

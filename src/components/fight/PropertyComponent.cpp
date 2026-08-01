@@ -1,7 +1,7 @@
 module StarSurvivor.Components.PropertyComponent;
 
-import <string>;
-import <sstream>;
+import std;
+
 import <unordered_map>;
 import StarSurvivor.Components.PropertyComponent;
 

@@ -2,15 +2,12 @@
 // 波次生成工具类，用于从预设字符串生成敌人波次
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Tools.WaveGenerator;
 
-import <string>;
-import <vector>;
-import <map>;
-import <sstream>;
-import <algorithm>;
+import std;
+
 import Logger;
 import StarSurvivor.Components.EnemyComponent;
 

@@ -1,11 +1,10 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Story.KnowledgeQuestion;
 
-import <string>;
-import <vector>;
+import std;
 
 export struct KnowledgeQuestion {
     std::string id;

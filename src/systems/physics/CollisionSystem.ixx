@@ -1,16 +1,11 @@
 // CollisionSystem.ixx
 export module StarSurvivor.Systems.CollisionSystem;
 
-import <algorithm>;
-import <execution>;
-import <ranges>;
-import <mutex>;
-import <future>;
-import <numeric>;
-import <cmath>;
+import std;
+
 import <unordered_set>;
-import <vector>;
-import <string>;
+import std;
+
 import Framework;
 import Framework.Scene;
 import StarSurvivor.Components.CollisionComponent;

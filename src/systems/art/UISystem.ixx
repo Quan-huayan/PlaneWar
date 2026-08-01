@@ -8,8 +8,8 @@ const bool STARSURVIVOR_DEFAULT_SHOW_DEBUG_INFO = true;
 const bool STARSURVIVOR_DEFAULT_SHOW_DEBUG_INFO = false;
 #endif
 
-import <memory>;
-import <vector>;
+import std;
+
 import Framework;
 import StarSurvivor.Systems.UpgradeTypes;
 import StarSurvivor.Components.GameStateComponent;

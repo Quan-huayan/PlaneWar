@@ -1,11 +1,12 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Magic.MagicManager;
 
 import <unordered_map>;
-import <memory>;
+import std;
+
 import StarSurvivor.Systems.MagicSystem;
 
 export class MagicManager {

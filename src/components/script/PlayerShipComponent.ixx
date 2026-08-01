@@ -1,12 +1,11 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Components.PlayerShipComponent;
 
-import <string>;
-import <vector>;
-import <functional>;
+import std;
+
 import Logger;
 import Utils;
 import Framework;

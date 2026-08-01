@@ -1,8 +1,7 @@
 export module StarSurvivor.Components.ExperienceComponent;
 
-import <string>;
-import <functional>;
-import <cmath>;
+import std;
+
 import Framework;
 
 export class ExperienceComponent : public ECS::Component {

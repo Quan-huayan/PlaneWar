@@ -1,11 +1,13 @@
-// Main.cpp - 示例使用
+// Main.cpp
 module;
-#include "pch.h"
+
+#include "depend.h"
+#include "macros.h"
 
 module StarSurvivor;
 
-import <filesystem>;
-import <iostream>;
+import std;
+
 import Framework;
 import Logger;
 import StarSurvivor.Window;

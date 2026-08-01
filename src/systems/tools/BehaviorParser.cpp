@@ -1,9 +1,10 @@
+module;
+
+#include <ctype.h>
+
 module StarSurvivor.Systems.Tools.BehaviorParser;
 
-import <string>;
-import <vector>;
-import <sstream>;
-import <algorithm>;
+import std;
 
 // 解析敌人行为特征字符串
 void BehaviorParser::ParseEnemyBehavior(const std::string& behaviorString, 
@@ -101,7 +102,7 @@ void BehaviorParser::ParseStringList(const std::string& listName, const std::str
         
         while (std::getline(ss, item, ',')) {
             // 去除空格
-            item.erase(std::remove_if(item.begin(), item.end(), ::isspace), item.end());
+            item.erase(std::remove_if(item.begin(), item.end(), isspace), item.end());
             if (!item.empty()) {
                 result.push_back(item);
             }

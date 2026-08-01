@@ -1,12 +1,11 @@
 // ViewManager.ixx
 export module StarSurvivor.Game.Views.ViewManager;
 
-import <vector>;
-import <memory>;
-import <typeindex>;
-import <concepts>;
+import std;
+
 import <unordered_map>;
-import <string>;
+import std;
+
 import Utils;
 import Logger;
 import Framework;

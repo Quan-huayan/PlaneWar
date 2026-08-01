@@ -5,9 +5,7 @@ import Framework;
 import StarSurvivor.Game.Views.BaseView;
 import StarSurvivor.Game.Views.ButtonView;
 
-import <memory>;
-import <functional>;
-import <vector>;
+import std;
 
 // 选关视图类
 export class LevelSelectView : public BaseView {

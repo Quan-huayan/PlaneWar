@@ -1,8 +1,11 @@
 module;
 
-#include "pch.h"
+//#include "macros.h" //A record for microsoft/STL issue#6389.
+#include "ctype.h"
 
 export module Framework.Tools.StringUtils;
+
+import std;
 
 /// <summary>
 /// 字符串工具类，提供各种字符串处理功能

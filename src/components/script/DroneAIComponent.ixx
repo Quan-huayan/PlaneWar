@@ -1,7 +1,6 @@
 export module StarSurvivor.Components.DroneAIScriptComponent;
 
-import <string>;
-import <memory>;
+import std;
 
 import Framework;
 import StarSurvivor.Components.EnemyComponent;
@@ -77,8 +76,8 @@ private:
     // 跟随玩家
     void FollowPlayer(std::shared_ptr<TransformComponent> playerTransform, std::shared_ptr<TransformComponent> droneTransform, float deltaTime) {
         // 计算目标位置（玩家周围的偏移位置）
-        float targetX = playerTransform->position.x + cos(angleFollow / 180 * 3.141592653) * followDistance;
-        float targetY = playerTransform->position.y + sin(angleFollow / 180 * 3.141592653) * followDistance;
+        float targetX = playerTransform->position.x + std::cos(angleFollow / 180 * 3.141592653) * followDistance;
+        float targetY = playerTransform->position.y + std::sin(angleFollow / 180 * 3.141592653) * followDistance;
         
         // 平滑移动到目标位置
         float moveSpeed = 5.0f;

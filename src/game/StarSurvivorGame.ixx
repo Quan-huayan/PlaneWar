@@ -1,14 +1,14 @@
 // StarSurvivorGame.h
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Game;
 
 // 注意它只负责游戏流程和系统协调
 
-import <memory>;
-import <vector>;
+import std;
+
 import Logger;
 import Framework;
 import Framework.GameObject;

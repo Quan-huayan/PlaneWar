@@ -1,7 +1,8 @@
 // UISystem.cpp
 module StarSurvivor.Systems.UISystem;
 
-import <string>;
+import std;
+
 import StarSurvivor.Components.PlayerShipComponent;
 import StarSurvivor.Components.PropertyComponent;
 import StarSurvivor.Components.EnemyComponent;

@@ -1,7 +1,7 @@
 export module StarSurvivor.Components.PhysicsComponent;
 
-import <string>;
-import <utility>;
+import std;
+
 import Utils;
 
 import Framework;

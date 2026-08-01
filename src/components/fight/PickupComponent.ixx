@@ -1,7 +1,7 @@
 export module StarSurvivor.Components.PickupComponent;
 
-import <string>;
-import <functional>;
+import std;
+
 import Framework;
 
 export class PickupComponent : public ECS::Component {

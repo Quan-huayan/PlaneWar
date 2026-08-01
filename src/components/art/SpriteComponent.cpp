@@ -1,7 +1,7 @@
 module StarSurvivor.Components.SpriteComponent;
 
-import <memory>;
-import <string>;
+import std;
+
 import Utils;
 import Framework;
 

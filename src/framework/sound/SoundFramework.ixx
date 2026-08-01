@@ -1,12 +1,11 @@
 module;
-#include "pch.h"
+
+#include "depend.h"
 
 export module Framework.Sound;
 
-import <iostream>;
-import <memory>;
-import <vector>;
-import <string>;
+import std;
+
 import <unordered_map>;
 import Utils;
 import Logger;

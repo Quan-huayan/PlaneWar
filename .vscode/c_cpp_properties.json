@@ -1,0 +1,36 @@
+{
+    "version": 4,
+    "configurations": [
+        {
+            "name": "Win64-MSVC",
+            "compilerPath": "D:/data_and_kits/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
+            "intelliSenseMode": "windows-msvc-x64",
+            "cppStandard": "c++20",
+            "cStandard": "c17",
+            "includePath": [
+                "${workspaceFolder}/src",
+                "D:/data_and_kits/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/include",
+                "D:/data_and_kits/Windows Kits/10/Include/10.0.26100.0/ucrt",
+                "D:/data_and_kits/Windows Kits/10/Include/10.0.26100.0/um",
+                "D:/data_and_kits/Windows Kits/10/Include/10.0.26100.0/shared",
+                "D:/data_and_kits/Windows Kits/10/Include/10.0.26100.0/winrt",
+                "D:/data_and_kits/Windows Kits/10/Include/10.0.26100.0/cppwinrt"
+            ],
+            "defines": [
+                "_UNICODE",
+                "UNICODE",
+                "STAR_SURVIVOR_DEBUG",
+                "NOMINMAX",
+                "WIN32",
+                "_WIN32",
+                "_WIN64",
+                "_WINDOWS"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/src"
+                ]
+            }
+        }
+    ]
+}

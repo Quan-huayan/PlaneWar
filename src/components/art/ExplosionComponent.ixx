@@ -1,7 +1,6 @@
 export module StarSurvivor.Components.ExplosionComponent;
 
-import <string>;
-import <memory>;
+import std;
 
 import Framework;
 import StarSurvivor.Components.SpriteComponent;

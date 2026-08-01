@@ -1,11 +1,11 @@
 // SceneFramework.h
 export module Framework.Scene;
 
-import <vector>;
-import <string>;
+import std;
+
 import <unordered_map>;
-import <algorithm>;
-import <concepts>;
+import std;
+
 import Utils;
 import Framework;
 import Framework.GameObject;

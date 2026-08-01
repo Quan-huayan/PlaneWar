@@ -1,6 +1,7 @@
 // DrawCommands.cpp
 module;
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 //#define STARSURVIVOR_DRAWCOMMANDS_LOG
 

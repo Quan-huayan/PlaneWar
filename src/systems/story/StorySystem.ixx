@@ -1,12 +1,12 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.StorySystem;
 
 import Framework;
-import <string>;
-import <functional>;
+import std;
+
 import StarSurvivor.Systems.Story.StoryManager;
 
 export class StorySystem {

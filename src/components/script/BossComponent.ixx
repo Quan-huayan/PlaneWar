@@ -1,8 +1,7 @@
 export module StarSurvivor.Components.BossComponent;
 
-import <string>;
-import <memory>;
-import <vector>;
+import std;
+
 import Framework;
 import StarSurvivor.Components.EnemyComponent;
 import StarSurvivor.Systems.Tools.BehaviorParser;

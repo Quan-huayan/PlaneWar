@@ -1,6 +1,7 @@
 export module StarSurvivor.Components.BulletComponent;
 
-import <string>;
+import std;
+
 import Utils;
 import Framework;
 import StarSurvivor.Events;

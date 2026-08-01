@@ -1,7 +1,8 @@
 // GameScene.ixx
 module;
 
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 export module StarSurvivor.Game.Scenes:GameScene;
 

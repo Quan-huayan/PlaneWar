@@ -3,8 +3,7 @@ export module StarSurvivor.Game.Views.BaseView;
 
 import Framework;
 import Utils;
-import <vector>;
-import <memory>;
+import std;
 
 // 视图基类
 export class BaseView {

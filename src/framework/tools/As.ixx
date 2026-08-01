@@ -1,6 +1,7 @@
 module;
 
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 #pragma comment(lib, "windowscodecs.lib")
 

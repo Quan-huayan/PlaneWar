@@ -1,9 +1,7 @@
 // EnemySpawnSystem.ixx
 export module StarSurvivor.Systems.EnemySpawnSystem;
 
-import <memory>;
-import <vector>;
-import <map>;
+import std;
 
 import Utils;
 import Framework;

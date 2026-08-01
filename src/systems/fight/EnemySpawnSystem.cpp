@@ -1,7 +1,7 @@
 // EnemySpawnSystem.cpp
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 #ifdef ENEMYSPAWN_LOG
 #define ENEMYSPAWN_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -11,7 +11,8 @@ module;
 
 module StarSurvivor.Systems.EnemySpawnSystem;
 
-import <string>;
+import std;
+
 import Logger;
 import GameFramework;
 import StarSurvivor.Events;

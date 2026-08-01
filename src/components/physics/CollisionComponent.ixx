@@ -1,7 +1,7 @@
 export module StarSurvivor.Components.CollisionComponent;
 
-import <string>;
-import <functional>;
+import std;
+
 import Utils;
 
 import Framework;

@@ -1,10 +1,11 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.MagicSystem;
 
-import <string>;
+import std;
+
 import <unordered_map>;
 
 export class MagicSystem {

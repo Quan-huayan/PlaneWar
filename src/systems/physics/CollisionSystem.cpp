@@ -1,7 +1,7 @@
 // CollisionSystem.cpp
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 #ifdef COLLISION_LOG
 #define COLLISION_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -11,7 +11,8 @@ module;
 
 module StarSurvivor.Systems.CollisionSystem;
 
-import <chrono>;
+import std;
+
 import Logger;
 import Utils;
 import Framework.GameObject;

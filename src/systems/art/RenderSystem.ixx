@@ -1,7 +1,7 @@
 // RenderSystem.h (修改版)
 export module StarSurvivor.Systems.RenderSystem;
 
-import <algorithm>;
+import std;
 
 import Framework;
 import StarSurvivor.Components.TransformComponent;

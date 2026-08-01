@@ -1,12 +1,11 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Story.StoryNode;
 
-import <string>;
-import <vector>;
-import <memory>;
+import std;
+
 import StarSurvivor.Systems.Story.Dialogue;
 
 export class StoryNode {

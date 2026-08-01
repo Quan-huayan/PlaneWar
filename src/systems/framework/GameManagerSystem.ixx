@@ -1,6 +1,7 @@
 export module StarSurvivor.Systems.GameManagerSystem;
 
-import <memory>;
+import std;
+
 import Framework;
 import StarSurvivor.Components.GameStateComponent;
 import StarSurvivor.Events;

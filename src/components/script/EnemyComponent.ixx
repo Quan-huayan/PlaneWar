@@ -1,8 +1,7 @@
 export module StarSurvivor.Components.EnemyComponent;
 
-import <string>;
-import <memory>;
-import <cmath>;
+import std;
+
 import Framework;
 import Framework.GameObject;
 import StarSurvivor.Components.TransformComponent;

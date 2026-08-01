@@ -1,17 +1,11 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module Framework.ECS:Event;
 
-import <string>;
-import <concepts>;
-import <memory>;
-import <typeindex>;
-import <functional>;
-import <mutex>;
-import <vector>;
-import <queue>;
+import std;
+
 import <unordered_map>;
 import Logger;
 import :Types;

@@ -1,12 +1,10 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Story.Dialogue;
 
-import <string>;
-import <vector>;
-import <functional>;
+import std;
 
 export struct Dialogue {
     std::string characterName;        // 角色名

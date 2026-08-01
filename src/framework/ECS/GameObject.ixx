@@ -3,9 +3,7 @@ module;
 
 export module Framework.GameObject;
 
-import <string>;
-import <memory>;
-import <vector>;
+import std;
 
 import Utils;
 import Framework;

@@ -7,9 +7,7 @@ import StarSurvivor.Systems.UpgradeTypes;
 import StarSurvivor.Game.Views.BaseView;
 import StarSurvivor.Game.Views.ButtonView;
 
-import <vector>;
-import <memory>;
-import <functional>;
+import std;
 
 // 升级视图类
 export class UpgradeView : public BaseView {

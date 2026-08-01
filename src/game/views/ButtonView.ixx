@@ -1,8 +1,8 @@
 // ButtonView.ixx
 export module StarSurvivor.Game.Views.ButtonView;
 
-import <string>;
-import <functional>;
+import std;
+
 import Framework;
 import Utils;
 import StarSurvivor.Game.Views.BaseView;

@@ -1,6 +1,7 @@
 export module StarSurvivor.Game.Views.EffectView;
 
-import <vector>;
+import std;
+
 import Framework;
 import StarSurvivor.Components.ExplosionComponent;
 import StarSurvivor.Components.ParticleEffectComponent;

@@ -1,7 +1,8 @@
 // BulletFactory.ixx
 export module StarSurvivor.Systems.Tools.BulletFactory;
 
-import <string>;
+import std;
+
 import Logger;
 import Utils;
 import Framework;

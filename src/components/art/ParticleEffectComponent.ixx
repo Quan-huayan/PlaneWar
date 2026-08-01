@@ -1,7 +1,6 @@
 export module StarSurvivor.Components.ParticleEffectComponent;
 
-import <vector>;
-import <string>;
+import std;
 
 import Framework;
 import Utils;

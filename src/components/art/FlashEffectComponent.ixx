@@ -1,6 +1,6 @@
 export module StarSurvivor.Components.FlashEffectComponent;
 
-import <string>;
+import std;
 
 import Utils;
 import Framework;

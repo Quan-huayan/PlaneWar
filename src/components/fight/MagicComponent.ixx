@@ -1,9 +1,7 @@
 export module StarSurvivor.Components.MagicComponent;
 
-import <string>;
-import <vector>;
-import <memory>;
-import <sstream>;
+import std;
+
 import Logger;
 import Framework;
 import StarSurvivor.Systems.MagicSystem;

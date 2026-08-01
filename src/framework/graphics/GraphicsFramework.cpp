@@ -1,6 +1,7 @@
 module;
 
-#include "pch.h"
+#include "depend.h"
+#include "macros.h"
 
 #ifdef CONTEXT_DRAW_LOG
 #define CONTEXT_DRAW_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -570,6 +571,7 @@ void WinRTGraphicsContext::DrawLine(const PointF& start, const PointF& end, cons
     AddCommand(std::make_unique<DrawLineCommand>(start, end, color, strokeWidth));
 }
 
+#undef DrawText
 void WinRTGraphicsContext::DrawText(const std::wstring& text, const PointF& position, const ColorF& color, float fontSize) {
     AddCommand(std::make_unique<DrawTextCommand>(text, position, color, fontSize));
 }

@@ -1,7 +1,7 @@
 // ECSFramework.ixx
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 #ifdef COMPONENT_LOG
 #define COMPONENT_LOG_TRACE(msg) LOG_TRACE(msg)
@@ -11,14 +11,10 @@ module;
 
 export module Framework.ECS:Component;
 
-import <string>;
-import <concepts>;
-import <memory>;
-import <typeindex>;
-import <array>;
+import std;
+
 import <unordered_map>;
-import <mutex>;
-import <bitset>;
+import std;
 
 import Logger;
 import :Types;

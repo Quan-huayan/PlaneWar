@@ -1,6 +1,6 @@
 export module StarSurvivor.Components.ScriptComponent;
 
-import <string>;
+import std;
 
 import Framework;
 

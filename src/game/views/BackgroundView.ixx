@@ -1,7 +1,8 @@
 // BackgroundView.ixx
 export module StarSurvivor.Game.Views.BackgroundView;
 
-import <random>;
+import std;
+
 import Framework;
 import StarSurvivor.Events;
 import StarSurvivor.Game.Views.BaseView;

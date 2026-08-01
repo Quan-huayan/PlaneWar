@@ -4,8 +4,7 @@ module;
 
 export module StarSurvivor.Components.TrackBulletComponent;
 
-import <string>;
-import <memory>;
+import std;
 
 import Framework;
 import StarSurvivor.Components.ScriptComponent;
@@ -81,7 +80,7 @@ private:
             if (!enemyTransform) continue;
             
             // 计算距离
-            float distance = sqrt(pow(enemyTransform->position.x - transform->position.x, 2) + 
+            float distance = std::sqrt(pow(enemyTransform->position.x - transform->position.x, 2) + 
                                  pow(enemyTransform->position.y - transform->position.y, 2));
             
             // 找到最近的敌人

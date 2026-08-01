@@ -1,6 +1,7 @@
 export module StarSurvivor.Components.GameStateComponent;
 
-import <string>;
+import std;
+
 import <unordered_map>;
 import Framework;
 

@@ -1,18 +1,8 @@
 // src/Core/Utils/Logger.h
 export module Logger;
 
-import <string>;
-import <mutex>;
-import <memory>;
-import <thread>;
-import <chrono>;
-import <iomanip>;
-import <sstream>;
-import <vector>;
-import <functional>;
-import <iostream>;
+import std;
 import <cstdio>;
-import <filesystem>;
 
 import Utils;
 

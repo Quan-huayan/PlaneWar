@@ -1,6 +1,7 @@
 export module StarSurvivor.Components.ShieldComponent;
 
-import <string>;
+import std;
+
 import Framework;
 import StarSurvivor.Components.PropertyComponent;
 

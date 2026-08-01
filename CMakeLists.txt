@@ -6,7 +6,7 @@ set(CMAKE_CXX_VERSION 20)
 # CMake 调试
 # set(CMAKE_VERBOSE_MAKEFILE ON)
 
-add_compile_options(/utf-8 /std:c++20 /ZW:nostdlib /EHsc /AI"C:\\Windows\\System32\\WinMetadata" /permissive- /Zc:preprocessor)
+add_compile_options(/utf-8 /std:c++latest /ZW:nostdlib /EHsc /AI"C:\\Windows\\System32\\WinMetadata" /permissive-) #/Zc:preprocessor
 set(CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION "10.0.26100.0")
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
@@ -89,7 +89,7 @@ add_executable(PlaneWar WIN32
 add_definitions(-D_UNICODE -DUNICODE -DSTAR_SURVIVOR_DEBUG)
 target_link_libraries(PlaneWar WindowsSDK::WindowsSDK)
 target_compile_definitions(PlaneWar PUBLIC -D_UNICODE -DUNICODE -DSTAR_SURVIVOR_DEBUG)
-target_precompile_headers(PlaneWar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h)
+#target_precompile_headers(PlaneWar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h)
 target_include_directories(PlaneWar PUBLIC ${WindowsSDK_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # 嵌入资源
@@ -111,6 +111,10 @@ embed_resources(PlaneWar)
 
 include(CTest)
 enable_testing()
+
+# 最小复现测试目标（C2079 bug 减法测试）
+add_executable(Test
+    testproject/test/main.cpp)
 
 set(CPACK_PROJECT_NAME ${PROJECT_NAME})
 set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})

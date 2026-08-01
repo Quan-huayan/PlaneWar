@@ -2,14 +2,11 @@ module;
 
 export module Framework.ECS:System;
 
-import <functional>;
-import <memory>;
-import <concepts>;
-import <typeindex>;
+import std;
+
 import <unordered_map>;
 import <unordered_set>;
-import <vector>;
-import <mutex>;
+import std;
 
 import :Types;
 import :Entity;

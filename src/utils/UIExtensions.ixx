@@ -2,14 +2,12 @@
 
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module UIExtensions;
 
-import <string>;
-import <sstream>;
-import <vector>;
-import <algorithm>;
+import std;
+
 import Utils;
 
 // UI 工具类

@@ -1,13 +1,12 @@
 module;
-#include "pch.h"
+
+#include "depend.h"
+#include "macros.h"
 
 export module Framework.Graphics;
 
-import <iostream>;
-import <memory>;
-import <vector>;
-import <string>;
-import <unordered_map>;
+import std;
+
 import Utils;
 import Logger;
 import Framework.DrawCommands;
@@ -31,7 +30,10 @@ public:
     void DrawCircle(const PointF& center, float radius, const ColorF& color, float strokeWidth = 1.0f);
     void FillCircle(const PointF& center, float radius, const ColorF& color);
     void DrawLine(const PointF& start, const PointF& end, const ColorF& color, float strokeWidth = 1.0f);
+
+    #undef DrawText //DrawText has defined in windows.h
     void DrawText(const std::wstring& text, const PointF& position, const ColorF& color, float fontSize = 16.0f);
+
     void DrawBitmap(ID2D1Bitmap* bitmap, const RectF& destRect, float opacity = 1.0f);
     void DrawBitmap(ID2D1Bitmap* bitmap, const RectF& destRect, const RectF& sourceRect, float opacity = 1.0f);
     void DrawList(ListID id);

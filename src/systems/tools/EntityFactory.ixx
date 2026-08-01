@@ -1,9 +1,10 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Systems.Tools.EntityFactory;
 
+import std;
 import Utils;
 import Framework;
 import Framework.Scene;

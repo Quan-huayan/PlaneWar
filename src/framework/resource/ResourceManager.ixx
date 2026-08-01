@@ -3,26 +3,13 @@
 
 module;
 
-#include "pch.h"
+#include "depend.h"
 
 #pragma comment(lib, "windowscodecs.lib")
 
 export module Framework.ResourceManager;
 
-import <string>;
-import <vector>;
-import <unordered_map>;
-import <functional>;
-import <memory>;
-import <thread>;
-import <mutex>;
-import <condition_variable>;
-import <queue>;
-import <chrono>;
-import <fstream>;
-import <sstream>;
-import <list>;
-import <algorithm>;
+import std;
 
 import Utils;
 import Framework.Graphics;

@@ -1,10 +1,11 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Components.CameraComponent;
 
-import <string>;
+import std;
+
 import Utils;
 
 import Framework;

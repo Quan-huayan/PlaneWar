@@ -1,12 +1,11 @@
 module;
 
-#include "pch.h"
+#include "macros.h"
 
 export module StarSurvivor.Game.Views.StoryView;
 
-import <string>;
-import <chrono>;
-import <functional>;
+import std;
+
 import Framework;
 import StarSurvivor.Game.Views.BaseView;
 
