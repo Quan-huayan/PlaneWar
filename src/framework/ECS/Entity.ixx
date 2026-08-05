@@ -59,18 +59,10 @@ public:
     }
     
     // ========== 组件相关方法 ==========
-    
-    template<std::derived_from<Component> T, typename... Args>
-    std::shared_ptr<T> AddComponent(Args&&... args) {
-        // 确保ComponentManager已设置
-        if (!componentManager) {
-            return nullptr;
-        }
-        
-        auto component = std::make_shared<T>(std::forward<Args>(args)...);
-        return componentManager->AddComponent<T>(id, component);
-    }
-    
+    // 注意：没有 AddComponent——组件必须经 Coordinator::AddComponent 添加，
+    // 它会更新实体签名并通知系统匹配；直接经 Entity/ComponentManager 添加的组件
+    // 会让实体"隐形"（不进渲染/物理/脚本系统）
+
     template<std::derived_from<Component> T>
     std::shared_ptr<T> GetComponent() {
         if (!componentManager) {

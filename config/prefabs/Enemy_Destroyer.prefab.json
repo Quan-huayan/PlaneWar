@@ -1,0 +1,48 @@
+{
+  "name": "Enemy_Destroyer",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "DestroyerEnemy",
+      "color": "255,100,0",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 32,
+      "sizeHeight": 32
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 200,
+        "max": 200,
+        "baseValue": 200,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "BasicLaser",
+      "damage": 7.5,
+      "fireRate": 1.5,
+      "friendly": false,
+      "ammo": -1
+    },
+    {
+      "type": "EnemyScript",
+      "enemyType": "Destroyer",
+      "score": 100,
+      "exp": 5,
+      "moveSpeed": 180,
+      "sightRange": 300
+    }
+  ]
+}

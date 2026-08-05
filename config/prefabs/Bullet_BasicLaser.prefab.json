@@ -1,0 +1,31 @@
+{
+  "name": "Bullet_BasicLaser",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "Laser",
+      "color": "50,150,255",
+      "width": 20,
+      "height": 5
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Bullet",
+      "bulletType": "Normal",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 2.0,
+      "speed": 800
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 20,
+      "sizeHeight": 5
+    }
+  ]
+}

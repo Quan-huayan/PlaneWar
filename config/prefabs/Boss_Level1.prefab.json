@@ -1,0 +1,41 @@
+{
+  "name": "Boss_Level1",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "Boss",
+      "color": "255,0,100",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 100,
+      "sizeHeight": 100
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 1000,
+        "max": 1000,
+        "baseValue": 1000,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "SpreadLaser",
+      "fireMode": "Spread",
+      "damage": 25,
+      "fireRate": 1.0,
+      "friendly": false,
+      "ammo": -1
+    }
+  ]
+}

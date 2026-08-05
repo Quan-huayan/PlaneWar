@@ -1,9 +1,10 @@
 export module StarSurvivor.Game.Views.HelpView;
+import GameFramework.UI.HUDState;
 
 import Framework;
-import StarSurvivor.Components.CameraComponent;
+import GameFramework.Components.CameraComponent;
 import StarSurvivor.Systems.RenderSystem;
-import StarSurvivor.Game.Views.BaseView;
+import GameFramework.UI.Views.BaseView;
 
 export class HelpView : public BaseView {
 public:
@@ -14,7 +15,7 @@ public:
     }
     
     // 渲染视图
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
         if (!context) return;
         
         float windowWidth = GetSize().width;
@@ -51,16 +52,11 @@ public:
         context->DrawText(L"然后让自己更加强大！", PointF(windowWidth/2-260, textY), ColorF::FromRGB(255, 255, 255), 16.0f);
         
         // 渲染子视图（按钮）
-        BaseView::Render(context, coordinator);
+        BaseView::Render(context, coordinator, hudState);
     }
     
     // 更新视图
     virtual void Update(float deltaTime) {}
-    
-    // 显示视图
-    virtual void Show(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) {
-        Render(context, coordinator);
-    }
     
     // 隐藏视图
     virtual void Hide() {}

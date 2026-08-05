@@ -1,0 +1,33 @@
+# 星际幸存者 资产清单（name=path[|Category]；ID 运行时经 FNV-1a 数值化，代码零路径）
+# 类别后缀缺省 Background，向后兼容
+Player=assets/player.png|Character
+Laser=assets/laser.png|UI
+SpreadLaser=assets/spread_laser.png|UI
+PiercingBullet=assets/piercing_bullet.png|UI
+Missile=assets/missile.png|UI
+HomingBullet=assets/homing_bullet.png|UI
+ExplosiveBullet=assets/explosive_bullet.png|UI
+EliteEnemy=assets/elite_enemy.png|Character
+Boss=assets/boss.png|Character
+Explosion=assets/explosion.png|UI
+MusicBackground=assets/audio/background_music.wav|Music
+SoundPlayerShoot=assets/audio/player_shoot.wav|Sound
+SoundPlayerDamage=assets/audio/player_damage.wav|Sound
+SoundPlayerDeath=assets/audio/player_death.wav|Sound
+SoundPlayerSpecial=assets/audio/player_special.wav|Sound
+SoundPlayerMagic=assets/audio/player_magic.wav|Sound
+SoundEnemyShoot=assets/audio/enemy_shoot.wav|Sound
+SoundEnemyDamage=assets/audio/enemy_damage.wav|Sound
+SoundEnemyDeath=assets/audio/enemy_death.wav|Sound
+
+# 敌人外观（Prefab 数据驱动；贴图文件暂缺时加载失败自动回退纯色，美术落地后零代码生效）
+ScoutEnemy=assets/scout_enemy.png|Character
+InterceptorEnemy=assets/interceptor_enemy.png|Character
+TurretEnemy=assets/turret_enemy.png|Character
+DestroyerEnemy=assets/destroyer_enemy.png|Character
+CarrierEnemy=assets/carrier_enemy.png|Character
+JammerEnemy=assets/jammer_enemy.png|Character
+# 掉落物
+HealthPickup=assets/health_pickup.png|UI
+ShieldPickup=assets/shield_pickup.png|UI
+EnergyPickup=assets/energy_pickup.png|UI

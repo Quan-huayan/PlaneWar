@@ -1,7 +1,6 @@
 // ErrorCodes.ixx
 module;
 
-#include "macros.h"
 
 export module Framework.Tools.ErrorCodes;
 
@@ -65,36 +64,38 @@ export enum class ErrorCode {
 /// <param name="code">错误码</param>
 /// <returns>错误信息字符串</returns>
 export inline std::string ErrorCodeToString(ErrorCode code) {
-    switch (code) {
-    case ErrorCode::Success: return "Success";
-    case ErrorCode::UnknownError: return "Unknown Error";
-    case ErrorCode::InvalidArgument: return "Invalid Argument";
-    case ErrorCode::NullPointer: return "Null Pointer";
-    case ErrorCode::OutOfBounds: return "Out of Bounds";
-    case ErrorCode::ComponentRegistrationFailed: return "Component Registration Failed";
-    case ErrorCode::ComponentTypeNotFound: return "Component Type Not Found";
-    case ErrorCode::ComponentAddFailed: return "Component Add Failed";
-    case ErrorCode::ComponentRemoveFailed: return "Component Remove Failed";
-    case ErrorCode::ComponentGetFailed: return "Component Get Failed";
-    case ErrorCode::EntityInvalid: return "Entity Invalid";
-    case ErrorCode::EntityCreationFailed: return "Entity Creation Failed";
-    case ErrorCode::EntityDestructionFailed: return "Entity Destruction Failed";
-    case ErrorCode::SystemRegistrationFailed: return "System Registration Failed";
-    case ErrorCode::SystemInitializationFailed: return "System Initialization Failed";
-    case ErrorCode::SystemUpdateFailed: return "System Update Failed";
-    case ErrorCode::EventSubscriptionFailed: return "Event Subscription Failed";
-    case ErrorCode::EventUnsubscriptionFailed: return "Event Unsubscription Failed";
-    case ErrorCode::EventCreationFailed: return "Event Creation Failed";
-    case ErrorCode::EventEmissionFailed: return "Event Emission Failed";
-    case ErrorCode::EventProcessingFailed: return "Event Processing Failed";
-    case ErrorCode::ResourceLoadFailed: return "Resource Load Failed";
-    case ErrorCode::ResourceNotFound: return "Resource Not Found";
-    case ErrorCode::ResourceCreationFailed: return "Resource Creation Failed";
-    case ErrorCode::GraphicsInitializationFailed: return "Graphics Initialization Failed";
-    case ErrorCode::GraphicsRenderFailed: return "Graphics Render Failed";
-    case ErrorCode::ConfigLoadFailed: return "Config Load Failed";
-    case ErrorCode::ConfigParseFailed: return "Config Parse Failed";
-    case ErrorCode::ConfigValueNotFound: return "Config Value Not Found";
-    default: return "Unknown Error";
-    }
+    // 静态查找表：新增错误码只需在表中加一行（扩展不依赖 switch 分支）
+    static const std::unordered_map<ErrorCode, const char*> kErrorMessages = {
+        {ErrorCode::Success, "Success"},
+        {ErrorCode::UnknownError, "Unknown Error"},
+        {ErrorCode::InvalidArgument, "Invalid Argument"},
+        {ErrorCode::NullPointer, "Null Pointer"},
+        {ErrorCode::OutOfBounds, "Out of Bounds"},
+        {ErrorCode::ComponentRegistrationFailed, "Component Registration Failed"},
+        {ErrorCode::ComponentTypeNotFound, "Component Type Not Found"},
+        {ErrorCode::ComponentAddFailed, "Component Add Failed"},
+        {ErrorCode::ComponentRemoveFailed, "Component Remove Failed"},
+        {ErrorCode::ComponentGetFailed, "Component Get Failed"},
+        {ErrorCode::EntityInvalid, "Entity Invalid"},
+        {ErrorCode::EntityCreationFailed, "Entity Creation Failed"},
+        {ErrorCode::EntityDestructionFailed, "Entity Destruction Failed"},
+        {ErrorCode::SystemRegistrationFailed, "System Registration Failed"},
+        {ErrorCode::SystemInitializationFailed, "System Initialization Failed"},
+        {ErrorCode::SystemUpdateFailed, "System Update Failed"},
+        {ErrorCode::EventSubscriptionFailed, "Event Subscription Failed"},
+        {ErrorCode::EventUnsubscriptionFailed, "Event Unsubscription Failed"},
+        {ErrorCode::EventCreationFailed, "Event Creation Failed"},
+        {ErrorCode::EventEmissionFailed, "Event Emission Failed"},
+        {ErrorCode::EventProcessingFailed, "Event Processing Failed"},
+        {ErrorCode::ResourceLoadFailed, "Resource Load Failed"},
+        {ErrorCode::ResourceNotFound, "Resource Not Found"},
+        {ErrorCode::ResourceCreationFailed, "Resource Creation Failed"},
+        {ErrorCode::GraphicsInitializationFailed, "Graphics Initialization Failed"},
+        {ErrorCode::GraphicsRenderFailed, "Graphics Render Failed"},
+        {ErrorCode::ConfigLoadFailed, "Config Load Failed"},
+        {ErrorCode::ConfigParseFailed, "Config Parse Failed"},
+        {ErrorCode::ConfigValueNotFound, "Config Value Not Found"}
+    };
+    auto it = kErrorMessages.find(code);
+    return it != kErrorMessages.end() ? it->second : "Unknown Error";
 }

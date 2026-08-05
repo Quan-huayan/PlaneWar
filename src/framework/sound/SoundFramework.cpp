@@ -1,9 +1,8 @@
 module;
 
-#include <depend.h>
-#include <macros.h>
 
 module Framework.Sound;
+import Framework.Platform;
 
 import std;
 import Utils;
@@ -55,31 +54,31 @@ public:
     bool Initialize(const std::wstring& filePath) override {
         this->filePath = filePath;
         // 这里可以添加初始化音频文件的代码
-        LOG_INFO_FMT("Music source initialized with file: {}", filePath);
+        LogInfoFormat("Music source initialized with file: {}", filePath);
         return true;
     }
 
     bool Play() override {
         playing = true;
-        LOG_INFO_FMT("Music started playing: {}", filePath);
+        LogInfoFormat("Music started playing: {}", filePath);
         return true;
     }
 
     bool Pause() override {
         playing = false;
-        LOG_INFO_FMT("Music paused: {}", filePath);
+        LogInfoFormat("Music paused: {}", filePath);
         return true;
     }
 
     bool Stop() override {
         playing = false;
-        LOG_INFO_FMT("Music stopped: {}", filePath);
+        LogInfoFormat("Music stopped: {}", filePath);
         return true;
     }
 
     bool SetVolume(float volume) override {
         this->volume = std::max(0.0f, std::min(1.0f, volume));
-        LOG_INFO_FMT("Music volume set to: {}", this->volume);
+        LogInfoFormat("Music volume set to: {}", this->volume);
         return true;
     }
 
@@ -97,7 +96,7 @@ public:
 
     void SetLooping(bool looping) override {
         this->looping = looping;
-        LOG_INFO_FMT("Music looping set to: {}", this->looping);
+        LogInfoFormat("Music looping set to: {}", this->looping);
     }
 
     bool FadeIn(float duration) override {
@@ -107,7 +106,7 @@ public:
         fadeCurrent = 0.0f;
         fadeStartVolume = 0.0f;
         fadeTargetVolume = volume;
-        LOG_INFO_FMT("Music fade in started with duration: {}", duration);
+        LogInfoFormat("Music fade in started with duration: {}", duration);
         return true;
     }
 
@@ -118,7 +117,7 @@ public:
         fadeCurrent = 0.0f;
         fadeStartVolume = volume;
         fadeTargetVolume = 0.0f;
-        LOG_INFO_FMT("Music fade out started with duration: {}", duration);
+        LogInfoFormat("Music fade out started with duration: {}", duration);
         return true;
     }
 };
@@ -138,31 +137,31 @@ public:
     bool Initialize(const std::wstring& filePath) override {
         this->filePath = filePath;
         // 这里可以添加初始化音频文件的代码
-        LOG_INFO_FMT("Sound effect source initialized with file: {}", filePath);
+        //LogInfoFormat("Sound effect source initialized with file: {}", filePath);
         return true;
     }
 
     bool Play() override {
         playing = true;
-        LOG_INFO_FMT("Sound effect started playing: {}", filePath);
+        //LogInfoFormat("Sound effect started playing: {}", filePath);
         return true;
     }
 
     bool Pause() override {
         playing = false;
-        LOG_INFO_FMT("Sound effect paused: {}", filePath);
+        //LogInfoFormat("Sound effect paused: {}", filePath);
         return true;
     }
 
     bool Stop() override {
         playing = false;
-        LOG_INFO_FMT("Sound effect stopped: {}", filePath);
+        //LogInfoFormat("Sound effect stopped: {}", filePath);
         return true;
     }
 
     bool SetVolume(float volume) override {
         this->volume = std::max(0.0f, std::min(1.0f, volume));
-        LOG_INFO_FMT("Sound effect volume set to: {}", this->volume);
+        //LogInfoFormat("Sound effect volume set to: {}", this->volume);
         return true;
     }
 
@@ -180,12 +179,12 @@ public:
 
     void SetLooping(bool looping) override {
         this->looping = looping;
-        LOG_INFO_FMT("Sound effect looping set to: {}", this->looping);
+        //LogInfoFormat("Sound effect looping set to: {}", this->looping);
     }
 
     bool PlayOneShot() override {
         playing = true;
-        LOG_INFO_FMT("Sound effect played one shot: {}", filePath);
+        //LogInfoFormat("Sound effect played one shot: {}", filePath);
         // 这里可以添加播放音效的代码
         return true;
     }
@@ -207,29 +206,29 @@ bool WinRTSoundContext::Initialize() {
     }
 
     if (!InitializeCOM()) {
-        LOG_ERROR("Failed to initialize COM for audio");
+        LogError("Failed to initialize COM for audio");
         return false;
     }
 
     if (!InitializeAudioDevice()) {
-        LOG_ERROR("Failed to initialize audio device");
+        LogError("Failed to initialize audio device");
         return false;
     }
 
     initialized = true;
-    LOG_INFO("WinRT sound context initialized successfully");
+    LogInfo("WinRT sound context initialized successfully");
     return true;
 }
 
 bool WinRTSoundContext::CreateMusicSource(const std::wstring& filePath, std::unique_ptr<IMusicSource>& musicSource) {
     if (!initialized) {
-        LOG_ERROR("Sound context not initialized");
+        LogError("Sound context not initialized");
         return false;
     }
 
     musicSource = std::make_unique<MusicSource>();
     if (!musicSource->Initialize(filePath)) {
-        LOG_ERROR_FMT("Failed to initialize music source with file: {}", filePath);
+        LogErrorFormat("Failed to initialize music source with file: {}", filePath);
         return false;
     }
 
@@ -238,13 +237,13 @@ bool WinRTSoundContext::CreateMusicSource(const std::wstring& filePath, std::uni
 
 bool WinRTSoundContext::CreateSoundEffectSource(const std::wstring& filePath, std::unique_ptr<ISoundEffectSource>& soundEffectSource) {
     if (!initialized) {
-        LOG_ERROR("Sound context not initialized");
+        LogError("Sound context not initialized");
         return false;
     }
 
     soundEffectSource = std::make_unique<SoundEffectSource>();
     if (!soundEffectSource->Initialize(filePath)) {
-        LOG_ERROR_FMT("Failed to initialize sound effect source with file: {}", filePath);
+        LogErrorFormat("Failed to initialize sound effect source with file: {}", filePath);
         return false;
     }
 
@@ -253,7 +252,7 @@ bool WinRTSoundContext::CreateSoundEffectSource(const std::wstring& filePath, st
 
 bool WinRTSoundContext::SetMasterVolume(float volume) {
     masterVolume = std::max(0.0f, std::min(1.0f, volume));
-    LOG_INFO_FMT("Master volume set to: {}", masterVolume);
+    LogInfoFormat("Master volume set to: {}", masterVolume);
     return true;
 }
 
@@ -263,16 +262,17 @@ float WinRTSoundContext::GetMasterVolume() const {
 
 bool WinRTSoundContext::InitializeCOM() {
     // 初始化 COM
-    HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("Failed to initialize COM: {}", hr);
+    // 与图形层一致使用 MTA（主线程已以 COINIT_MULTITHREADED 初始化，STA 会返回 RPC_E_CHANGED_MODE）
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (Failed(hr)) {
+        LogErrorFormat("Failed to initialize COM: 0x%08X", hr);
         return false;
     }
 
     // 初始化 Media Foundation
     hr = MFStartup(MF_VERSION);
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("Failed to initialize Media Foundation: {}", hr);
+    if (Failed(hr)) {
+        LogErrorFormat("Failed to initialize Media Foundation: 0x%08X", hr);
         return false;
     }
 
@@ -289,18 +289,18 @@ bool WinRTSoundContext::InitializeAudioDevice() {
         (void**)&deviceEnumerator
     );
 
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("Failed to create MMDeviceEnumerator: {}", hr);
+    if (Failed(hr)) {
+        LogErrorFormat("Failed to create MMDeviceEnumerator: {}", hr);
         return false;
     }
 
     hr = deviceEnumerator->GetDefaultAudioEndpoint(eRender, eConsole, &defaultDevice);
-    if (FAILED(hr)) {
-        LOG_ERROR_FMT("Failed to get default audio endpoint: {}", hr);
+    if (Failed(hr)) {
+        LogErrorFormat("Failed to get default audio endpoint: {}", hr);
         return false;
     }
 
-    LOG_INFO("Audio device initialized successfully");
+    LogInfo("Audio device initialized successfully");
     return true;
 }
 
@@ -317,7 +317,7 @@ bool AudioManager::Initialize() {
 
     soundContext = std::make_unique<WinRTSoundContext>();
     if (!soundContext->Initialize()) {
-        LOG_ERROR("Failed to initialize sound context");
+        LogError("Failed to initialize sound context");
         return false;
     }
 
@@ -325,7 +325,7 @@ bool AudioManager::Initialize() {
     soundEffectVolume = 1.0f;
     initialized = true;
 
-    LOG_INFO("Audio manager initialized successfully");
+    LogInfo("Audio manager initialized successfully");
     return true;
 }
 
@@ -337,19 +337,19 @@ bool AudioManager::Shutdown() {
     soundContext.reset();
     initialized = false;
 
-    LOG_INFO("Audio manager shut down successfully");
+    LogInfo("Audio manager shut down successfully");
     return true;
 }
 
 std::unique_ptr<IMusicSource> AudioManager::CreateMusicSource(const std::wstring& filePath) {
     if (!initialized) {
-        LOG_ERROR("Audio manager not initialized");
+        LogError("Audio manager not initialized");
         return nullptr;
     }
 
     std::unique_ptr<IMusicSource> musicSource;
     if (!soundContext->CreateMusicSource(filePath, musicSource)) {
-        LOG_ERROR_FMT("Failed to create music source for file: {}", filePath);
+        LogErrorFormat("Failed to create music source for file: {}", filePath);
         return nullptr;
     }
 
@@ -359,13 +359,13 @@ std::unique_ptr<IMusicSource> AudioManager::CreateMusicSource(const std::wstring
 
 std::unique_ptr<ISoundEffectSource> AudioManager::CreateSoundEffectSource(const std::wstring& filePath) {
     if (!initialized) {
-        LOG_ERROR("Audio manager not initialized");
+        LogError("Audio manager not initialized");
         return nullptr;
     }
 
     std::unique_ptr<ISoundEffectSource> soundEffectSource;
     if (!soundContext->CreateSoundEffectSource(filePath, soundEffectSource)) {
-        LOG_ERROR_FMT("Failed to create sound effect source for file: {}", filePath);
+        LogErrorFormat("Failed to create sound effect source for file: {}", filePath);
         return nullptr;
     }
 
@@ -375,7 +375,7 @@ std::unique_ptr<ISoundEffectSource> AudioManager::CreateSoundEffectSource(const 
 
 bool AudioManager::SetMasterVolume(float volume) {
     if (!initialized) {
-        LOG_ERROR("Audio manager not initialized");
+        LogError("Audio manager not initialized");
         return false;
     }
 
@@ -392,12 +392,12 @@ float AudioManager::GetMasterVolume() const {
 
 bool AudioManager::SetMusicVolume(float volume) {
     if (!initialized) {
-        LOG_ERROR("Audio manager not initialized");
+        LogError("Audio manager not initialized");
         return false;
     }
 
     musicVolume = std::max(0.0f, std::min(1.0f, volume));
-    LOG_INFO_FMT("Music volume set to: {}", musicVolume);
+    LogInfoFormat("Music volume set to: {}", musicVolume);
     return true;
 }
 
@@ -407,12 +407,12 @@ float AudioManager::GetMusicVolume() const {
 
 bool AudioManager::SetSoundEffectVolume(float volume) {
     if (!initialized) {
-        LOG_ERROR("Audio manager not initialized");
+        LogError("Audio manager not initialized");
         return false;
     }
 
     soundEffectVolume = std::max(0.0f, std::min(1.0f, volume));
-    LOG_INFO_FMT("Sound effect volume set to: {}", soundEffectVolume);
+    LogInfoFormat("Sound effect volume set to: {}", soundEffectVolume);
     return true;
 }
 

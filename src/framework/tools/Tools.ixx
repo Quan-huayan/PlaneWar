@@ -6,3 +6,5 @@ export module Framework.Tools;
 export import Framework.Tools.As;
 export import Framework.Tools.ErrorCodes;
 export import Framework.Tools.StringUtils;
+export import Framework.Json;
+export import Framework.FileUtil;

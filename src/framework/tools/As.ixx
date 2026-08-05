@@ -1,11 +1,9 @@
 module;
 
-#include "depend.h"
-#include "macros.h"
 
-#pragma comment(lib, "windowscodecs.lib")
 
 export module Framework.Tools.As;
+import Framework.Platform;
 
 using namespace Microsoft::WRL;
 

@@ -1,11 +1,13 @@
 // GameEndView.ixx
 export module StarSurvivor.Game.Views.GameEndView;
+import GameFramework.UI.HUDState;
 
 import Framework;
 import Utils;
-import StarSurvivor.Events;
-import StarSurvivor.Game.Views.BaseView;
-import StarSurvivor.Game.Views.ButtonView;
+import GameFramework.UI.UIEventBus;
+import StarSurvivor.Game.UIEvents;
+import GameFramework.UI.Views.BaseView;
+import GameFramework.UI.Views.ButtonView;
 
 // 游戏通关结束视图
 export class GameEndView : public BaseView {
@@ -15,7 +17,7 @@ public:
         CreateButtons();
     }
     
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
         if (!context) return;
         
         // 绘制半透明背景
@@ -48,7 +50,7 @@ public:
         // 渲染按钮
         for (auto& child : GetChildren()) {
             if (child->IsVisible()) {
-                child->Render(context, coordinator);
+                child->Render(context, coordinator, hudState);
             }
         }
     }
@@ -66,16 +68,14 @@ public:
     
 private:
     void CreateButtons() {
-        // 创建继续游玩按钮
+        // 创建继续游玩按钮（进入剧情场景；发 UI 事件，由 UISystem 桥接转发为游戏事件）
         continueButton = CreateButton(L"继续游玩", PointF(0, 0), SizeF(300.0f, 60.0f), []() {
-            // 触发继续游玩事件，切换到StoryView
-            ECS::GetCoordinator().GetEventManager().Emit<SceneChangeEvent>(0, "StoryScene");
+            UIEventBus::GetInstance().Emit(StoryClickedEvent{});
         });
-        
+
         // 创建返回主菜单按钮
         menuButton = CreateButton(L"返回主菜单", PointF(0, 0), SizeF(300.0f, 60.0f), []() {
-            // 触发返回主菜单事件
-            ECS::GetCoordinator().GetEventManager().Emit<ReturnToMainMenuEvent>(0);
+            UIEventBus::GetInstance().Emit(MainMenuClickedEvent{});
         });
         
         // 添加按钮为子视图

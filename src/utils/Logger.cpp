@@ -1,9 +1,9 @@
 // src/Core/Utils/Logger.cpp
 module;
 
-#include "depend.h"
 
 module Logger;
+import Framework.Platform;
 
 // LogMessage方法实现
 std::string LogMessage::ToString(bool includeThreadId) const {
@@ -212,7 +212,11 @@ Logger& Logger::GetInstance() {
 }
 
 Logger::~Logger() {
-    Shutdown();
+    // 析构中清理可能抛 std::system_error（文件/线程操作失败）——析构抛异常会 terminate，必须吞掉
+    try {
+        Shutdown();
+    } catch (const std::exception&) {
+    }
 }
 
 void Logger::Initialize(const std::string& logFile, LogLevel minLevel) {

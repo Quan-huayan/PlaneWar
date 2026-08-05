@@ -1,13 +1,13 @@
 module;
 
-#include "macros.h"
 
 export module StarSurvivor.Game.Views.StoryView;
+import GameFramework.UI.HUDState;
 
 import std;
 
 import Framework;
-import StarSurvivor.Game.Views.BaseView;
+import GameFramework.UI.Views.BaseView;
 
 export class StoryView : public BaseView
 {
@@ -102,7 +102,7 @@ public:
         }
     }
 
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override
     {
         // 这里只是实现文本的逐个显示逻辑
         // 具体的渲染会由StorySystem调用

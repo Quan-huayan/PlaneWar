@@ -1,8 +1,6 @@
 // StarSurvivorGame.h
 module;
 
-#include "macros.h"
-
 export module StarSurvivor.Game;
 
 // 注意它只负责游戏流程和系统协调
@@ -11,45 +9,79 @@ import std;
 
 import Logger;
 import Framework;
-import Framework.GameObject;
-import Framework.Scene;
 import GameFramework;
 import StarSurvivor.Events;
 import StarSurvivor.Game.Scenes;
-import StarSurvivor.Components.GameStateComponent;
-import StarSurvivor.Systems.CollisionSystem;
-import StarSurvivor.Systems.EnemySpawnSystem;
-import StarSurvivor.Systems.UISystem;
-import StarSurvivor.Systems.UpgradeSystem;
-import StarSurvivor.Systems.StorySystem;
-import StarSurvivor.Systems.PickupSystem;
-import StarSurvivor.Systems.EffectSystem;
-import StarSurvivor.Systems.GameManagerSystem;
 import StarSurvivor.Components.PropertyComponent;
 import StarSurvivor.Components.WeaponComponent;
 import StarSurvivor.Components.ExperienceComponent;
 import StarSurvivor.Components.PlayerShipComponent;
-import StarSurvivor.Components.GameStateComponent;
 import StarSurvivor.Components.EnemyComponent;
 import StarSurvivor.Components.BulletComponent;
 import StarSurvivor.Components.MissileComponent;
 import StarSurvivor.Components.AudioComponent;
+import StarSurvivor.Systems.PhysicsSystem;
+import StarSurvivor.Systems.AnimationSystem;
+import StarSurvivor.Systems.EntityExpiredSystem;
+import StarSurvivor.Systems.WeaponSystem;
+import StarSurvivor.Systems.ScriptSystem;
+import StarSurvivor.Systems.CameraSystem;
+import StarSurvivor.Systems.RenderSystem;
+import StarSurvivor.Systems.GameManagerSystem;
+import StarSurvivor.Systems.UpgradeSystem;
+import StarSurvivor.Systems.EnemySpawnSystem;
+import StarSurvivor.Systems.CollisionRules;
+import GameFramework.UI.UISystem;
+import StarSurvivor.UIStateCollector;
+import StarSurvivor.Systems.PickupSystem;
+import StarSurvivor.Systems.EffectSystem;
+import StarSurvivor.Systems.AudioSystem;
+import StarSurvivor.AssetIds;
+import StarSurvivor.Game.Config;
+import StarSurvivor.Game.ConfigLoader;
+import Framework.ResourceManifest;
+import StarSurvivor.Game.Views;
+import StarSurvivor.Game.UIEvents;
+
+// 编译时收集的系统类型列表（核心注册顺序即更新顺序）
+using CoreSystemTypes = ECS::SystemTypeList<
+    InputSystem, PhysicsSystem, AnimationSystem, EntityExpiredSystem,
+    WeaponSystem, ScriptSystem, CameraSystem, RenderSystem,
+    GameManagerSystem, AudioSystem>;
+
+// 脚本启动后初始化的核心系统（Render/Animation/Physics 需先就绪）
+using PostScriptCoreTypes = ECS::SystemTypeList<
+    EntityExpiredSystem, GameManagerSystem, AudioSystem,
+    InputSystem, WeaponSystem, CameraSystem>;
+
+// 游戏系统（注册顺序即更新顺序）
+using GameSystemTypes = ECS::SystemTypeList<
+    UpgradeSystem, EnemySpawnSystem, CollisionSystem, CollisionRules,
+    UISystem, PickupSystem, EffectSystem>;
 
 export class StarSurvivorGame : public Game {
 public:
     bool Initialize() override {
-        // 注册场景切换事件监听
-        auto& eventManager = ECS::GetCoordinator().GetEventManager();
-        eventManager.Subscribe<SceneChangeEvent>([this](ECS::EntityID entity, std::shared_ptr<SceneChangeEvent> event) {
-            HandleSceneChange(event->sceneName);
-        });
-        
         // 注册游戏开始事件监听
+        auto& eventManager = ECS::GetCoordinator().GetEventManager();
         eventManager.Subscribe<GameStartEvent>([this](ECS::EntityID entity, std::shared_ptr<GameStartEvent> event) {
             HandleGameStart(event->level);
         });
+        // 场景切换事件（具体层发起，如 GameEndView 进入剧情场景）
+        eventManager.Subscribe<SceneChangeEvent>([this](ECS::EntityID, std::shared_ptr<SceneChangeEvent> event) {
+            GetGameApplication().GetSceneManager().SetActiveScene(event->sceneName);
+        });
 
         auto& coordinator = ECS::GetCoordinator();
+        // 注册通用组件
+        coordinator.RegisterComponent<TransformComponent>();
+        coordinator.RegisterComponent<SpriteComponent>();
+        coordinator.RegisterComponent<AnimationComponent>();
+        coordinator.RegisterComponent<PhysicsComponent>();
+        coordinator.RegisterComponent<CollisionComponent>();
+        coordinator.RegisterComponent<CameraComponent>();
+        coordinator.RegisterComponent<NodeComponent>();
+        // 注册游戏组件
         coordinator.RegisterComponent<PropertyComponent>();
         coordinator.RegisterComponent<WeaponComponent>();
         coordinator.RegisterComponent<BulletComponent>();
@@ -59,98 +91,156 @@ public:
         coordinator.RegisterComponent<ExperienceComponent>();
         coordinator.RegisterComponent<PlayerShipComponent>();
 
-        InitializeSystems();
-        
-        // 初始化背景音乐
-        backgroundMusic = std::make_shared<MusicComponent>(L"assets/audio/background_music.wav");
-        backgroundMusic->SetVolume(0.3f);
-        backgroundMusic->Play(); // 循环播放
-        //backgroundMusic->Play(true); // 循环播放
-        
+        // 编译时收集注册核心系统（注册顺序即更新顺序）
+        LogInfo("注册核心系统");
+        coordinator.RegisterSystems(CoreSystemTypes{});
+        LogInfo("注册游戏系统");
+        coordinator.RegisterSystems(GameSystemTypes{});
+        LogInfo("系统注册完成");
+        // 绑定成员指针（折叠注册不赋值，外部引用经成员访问）
+        inputSystem = coordinator.GetSystem<InputSystem>();
+        physicsSystem = coordinator.GetSystem<PhysicsSystem>();
+        animationSystem = coordinator.GetSystem<AnimationSystem>();
+        entityExpiredSystem = coordinator.GetSystem<EntityExpiredSystem>();
+        weaponSystem = coordinator.GetSystem<WeaponSystem>();
+        scriptSystem = coordinator.GetSystem<ScriptSystem>();
+        cameraSystem = coordinator.GetSystem<CameraSystem>();
+        renderSystem = coordinator.GetSystem<RenderSystem>();
+        gameManagerSystem = coordinator.GetSystem<GameManagerSystem>();
+        audioSystem = coordinator.GetSystem<AudioSystem>();
+        upgradeSystem = coordinator.GetSystem<UpgradeSystem>();
+        enemySpawnSystem = coordinator.GetSystem<EnemySpawnSystem>();
+        collisionSystem = coordinator.GetSystem<CollisionSystem>();
+        collisionRules = coordinator.GetSystem<CollisionRules>();
+        uiSystem = coordinator.GetSystem<UISystem>();
+        pickupSystem = coordinator.GetSystem<PickupSystem>();
+        effectSystem = coordinator.GetSystem<EffectSystem>();
+
+        // 初始化核心系统（渲染/动画/物理在脚本启动前；其余按列表顺序折叠）
+        renderSystem->Initialize();
+        animationSystem->Initialize();
+        physicsSystem->Initialize();
+        scriptSystem->Initialize();
+        scriptSystem->Start();
+        LogInfo("核心系统初始化开始");
+        coordinator.InitializeSystems(PostScriptCoreTypes{});
+        LogInfo("核心系统初始化完成");
+        coordinator.InitializeSystems(GameSystemTypes{});
+        LogInfo("系统初始化完成");
+
+        // 注入 HUD 快照收集器（UISystem 为通用框架系统，收集逻辑保留在游戏层）
+        uiSystem->SetHUDStateCollector([]() { return UIStateCollector::Collect(); });
+
+        // UI 事件 → 游戏事件桥接（UISystem 中间层；视图只发 UI 事件，不直接操作游戏事件系统）
+        uiSystem->BridgeUIEventToGame<ResumeClickedEvent>([]() {
+            ECS::GetCoordinator().GetEventManager().Emit<GamePauseEvent>(ECS::INVALID_ENTITY_ID, false);
+        });
+        uiSystem->BridgeUIEventToGame<RestartClickedEvent>([]() {
+            ECS::GetCoordinator().GetEventManager().Emit<GameResetEvent>(ECS::INVALID_ENTITY_ID);
+        });
+        uiSystem->BridgeUIEventToGame<MainMenuClickedEvent>([]() {
+            ECS::GetCoordinator().GetEventManager().Emit<ReturnToMainMenuEvent>(ECS::INVALID_ENTITY_ID);
+        });
+        uiSystem->BridgeUIEventToGame<StoryClickedEvent>([]() {
+            ECS::GetCoordinator().GetEventManager().Emit<SceneChangeEvent>(ECS::INVALID_ENTITY_ID, "StoryScene");
+        });
+
+        // 所有系统 RequireComponent 就绪后，重估现有实体的系统匹配
+        coordinator.RefreshSystemMatches();
+        LogInfo("系统匹配刷新完成");
+
+        // 集中加载配置（manifest / 语言包 / 场景内容；统一路径回退与 C API 读取）
+        ConfigLoader::LoadAll();
+        LogInfo("配置加载完成");
+
+        // 应用配置的默认文本字体（缺省与框架一致，零视觉变化）
+        const auto& cfg = ConfigManager::GetInstance().GetConfig();
+        SetDefaultTextFont(cfg.fontFamily, cfg.fontLocale);
+
+        // 初始化背景音乐（经 AudioSystem 统一播放）
+        audioSystem->PlayMusicByAsset(AssetMusicBackground);
+        audioSystem->SetMusicVolume(0.3f);
+
         // 创建场景
         CreateScenes();
-        
+
         return true;
     }
-    
-    void HandleSceneChange(const std::string& sceneName) {
-        LOG_INFO("场景切换到: " + sceneName);
-        auto scene = GetGameFramework().GetCurrentScene();
-        if (scene) {
-            // TODO
-        }
-    }
-    
+
     void HandleGameStart(int level) {
-        LOG_INFO("游戏开始...");
-        // 切换到游戏场景
+        LogInfo("游戏开始...");
+        // 切换到游戏场景（ResetGame 排队重置事件，场景激活后重建实体；
+        // 难度经 GameManagerSystem 的 GameStartEvent→resetDifficulty 链传递，场景重建时应用）
         ECS::GetCoordinator().GetSystemManager().GetSystem<GameManagerSystem>()->ResetGame();
-        GetGameFramework().GetSceneManager().SetActiveScene("GameScene");
-        ECS::GetCoordinator().GetSystemManager().GetSystem<GameManagerSystem>()->GetGlobalGameState()->difficulty = level * 0.5f + 1.0f;
+        GetGameApplication().GetSceneManager().SetActiveScene("GameScene");
     }
-    
-    void RenderPrepare(WinRTGraphicsContext* context) override {
-        // 渲染准备工作
+
+    // 输入转发：窗口输入经 GameApplication 转交到这里
+    void OnKeyDown(int keyCode) override { if (inputSystem) inputSystem->OnKeyDown(keyCode); }
+    void OnKeyUp(int keyCode) override { if (inputSystem) inputSystem->OnKeyUp(keyCode); }
+    void OnMouseMove(int x, int y) override { if (inputSystem) inputSystem->OnMouseMove(x, y); }
+    void OnMouseDown(int x, int y, int button) override { if (inputSystem) inputSystem->OnMouseDown(x, y, button); }
+    void OnMouseUp(int x, int y, int button) override { if (inputSystem) inputSystem->OnMouseUp(x, y, button); }
+
+    // 窗口缩放：通知视图层
+    void OnResize(int width, int height) override {
+        ViewManager::GetInstance().Resize(width, height);
     }
-    
+
 private:
     void CreateScenes() {
-        auto& sceneManager = GetGameFramework().GetSceneManager();
-        
+        auto& sceneManager = GetGameApplication().GetSceneManager();
+
         // 创建开始场景
         auto startScene = sceneManager.CreateScene<StartScene>("StartScene");
         if (startScene) {
-            LOG_INFO("创建开始场景成功");
+            LogInfo("创建开始场景成功");
         }
-        
+
         // 创建选关场景
         auto levelSelectScene = sceneManager.CreateScene<LevelSelectScene>("LevelSelectScene");
         if (levelSelectScene) {
-            LOG_INFO("创建选关场景成功");
+            LogInfo("创建选关场景成功");
         }
-        
+
         // 创建游戏场景
         auto gameScene = sceneManager.CreateScene<GameScene>("GameScene");
         if (gameScene) {
-            LOG_INFO("创建游戏场景成功");
+            LogInfo("创建游戏场景成功");
         }
-        
+
+        // 创建剧情场景
+        auto storyScene = sceneManager.CreateScene<StoryScene>("StoryScene");
+        if (storyScene) {
+            LogInfo("创建剧情场景成功");
+        }
+
         // 设置开始场景为默认场景
         sceneManager.SetActiveScene("StartScene");
-        LOG_INFO("默认场景设置为开始场景");
+        LogInfo("默认场景设置为开始场景");
     }
 
-    void InitializeSystems() {
-        auto& coordinator = ECS::GetCoordinator();
-        
-        // 注册并初始化系统
-        RegisterAndInitializeSystem<UpgradeSystem>(upgradeSystem);
-        RegisterAndInitializeSystem<EnemySpawnSystem>(enemySpawnSystem);
-        RegisterAndInitializeSystem<CollisionSystem>(collisionSystem);
-        RegisterAndInitializeSystem<UISystem>(uiSystem);
-        RegisterAndInitializeSystem<PickupSystem>(pickupSystem);
-        RegisterAndInitializeSystem<EffectSystem>(effectSystem);
-    }
-    
-    // 通用系统注册和初始化方法
-    template<typename SystemType>
-    void RegisterAndInitializeSystem(std::shared_ptr<SystemType>& systemPtr) {
-        auto& coordinator = ECS::GetCoordinator();
-        systemPtr = coordinator.RegisterSystem<SystemType>();
-        if (systemPtr) {
-            systemPtr->Initialize();
-        }
-    }
-    
 private:
-    // 系统
+    // 核心系统
+    std::shared_ptr<InputSystem> inputSystem;
+    std::shared_ptr<PhysicsSystem> physicsSystem;
+    std::shared_ptr<AnimationSystem> animationSystem;
+    std::shared_ptr<EntityExpiredSystem> entityExpiredSystem;
+    std::shared_ptr<WeaponSystem> weaponSystem;
+    std::shared_ptr<ScriptSystem> scriptSystem;
+    std::shared_ptr<CameraSystem> cameraSystem;
+    std::shared_ptr<RenderSystem> renderSystem;
+    std::shared_ptr<GameManagerSystem> gameManagerSystem;
+    std::shared_ptr<AudioSystem> audioSystem;
+
+    // 游戏系统
     std::shared_ptr<UpgradeSystem> upgradeSystem;
     std::shared_ptr<EnemySpawnSystem> enemySpawnSystem;
     std::shared_ptr<CollisionSystem> collisionSystem;
+    std::shared_ptr<CollisionRules> collisionRules;
     std::shared_ptr<UISystem> uiSystem;
     std::shared_ptr<PickupSystem> pickupSystem;
     std::shared_ptr<EffectSystem> effectSystem;
-    
-    // 音频组件
-    std::shared_ptr<MusicComponent> backgroundMusic;
+
+
 };

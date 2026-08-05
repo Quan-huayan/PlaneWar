@@ -3,11 +3,11 @@
 
 module;
 
-#include "depend.h"
 
 #pragma comment(lib, "windowscodecs.lib")
 
 export module Framework.ResourceManager;
+import Framework.Platform;
 
 import std;
 
@@ -17,26 +17,7 @@ import Framework.Graphics;
 using namespace Microsoft::WRL;
 
 // 资源类型枚举
-export enum class ResourceType {
-    // 美术资源
-    Color,          // 纯色资源
-    Bitmap,         // 位图资源
-    Vector,         // 矢量图形
-    Animation,      // 动画序列
-    Font,           // 字体资源
-    
-    // 剧情资源  
-    Dialogue,       // 对话资源
-    StoryNode,      // 剧情节点
-    
-    // 音频资源
-    Sound,          // 音效
-    Music,          // 音乐
-    
-    // 数据资源
-    Config,         // 配置文件
-    Localization,   // 本地化文本
-};
+
 
 // 资源生命周期
 export enum class ResourceLifecycle {
@@ -59,7 +40,6 @@ public:
     virtual ~Resource() = default;
     
     // 基本信息
-    virtual ResourceType GetType() const = 0;
     virtual std::string GetName() const { return name; }
     virtual std::string GetPath() const { return path; }
     
@@ -76,7 +56,7 @@ public:
     
     // 内存信息
     virtual size_t GetMemoryUsage() const { return memoryUsage; }
-    virtual time_t GetLastAccessTime() const { return lastAccessTime; }
+    virtual std::time_t GetLastAccessTime() const { return lastAccessTime; }
     
     // 更新访问时间
     void UpdateAccessTime() {
@@ -119,7 +99,7 @@ protected:
     ResourceState state = ResourceState::Unloaded;
     ResourceLifecycle lifecycle = ResourceLifecycle::Game; // 默认游戏生命周期
     size_t memoryUsage = 0;
-    time_t lastAccessTime = 0;
+    std::time_t lastAccessTime = 0;
     
     std::vector<std::string> dependencies;
     std::unordered_map<std::string, std::string> metadata;
@@ -128,6 +108,8 @@ protected:
 };
 
 // 美术资源基类
+
+
 export class ArtResource : public Resource {
 public:
     // 渲染接口
@@ -160,7 +142,6 @@ public:
         memoryUsage = sizeof(ColorF);
     }
     
-    ResourceType GetType() const override { return ResourceType::Color; }
     
     bool Load() override {
         state = ResourceState::Loaded;
@@ -222,7 +203,6 @@ public:
         Unload();
     }
     
-    ResourceType GetType() const override { return ResourceType::Bitmap; }
     
     bool Load() override {
         if (path.empty()) return false;
@@ -237,25 +217,25 @@ public:
         // 使用WIC从内存加载
         ComPtr<IWICImagingFactory> wicFactory;
         HRESULT hr = CoCreateInstance(
-            CLSID_WICImagingFactory,
+            CLSID_WICImagingFactory2,
             nullptr,
             CLSCTX_INPROC_SERVER,
-            IID_PPV_ARGS(&wicFactory)
+            __uuidof(IWICImagingFactory), &wicFactory
         );
         
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         // 创建内存流
         ComPtr<IWICStream> stream;
         hr = wicFactory->CreateStream(&stream);
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         hr = stream->InitializeFromMemory(
             const_cast<BYTE*>(static_cast<const BYTE*>(data)),
             static_cast<DWORD>(size)
         );
         
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         return LoadFromWICStream(wicFactory.Get(), stream.Get());
     }
@@ -314,13 +294,13 @@ private:
         // 使用WIC加载图像
         ComPtr<IWICImagingFactory> wicFactory;
         HRESULT hr = CoCreateInstance(
-            CLSID_WICImagingFactory,
+            CLSID_WICImagingFactory2,
             nullptr,
             CLSCTX_INPROC_SERVER,
-            IID_PPV_ARGS(&wicFactory)
+            __uuidof(IWICImagingFactory), &wicFactory
         );
         
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         // 创建解码器
         ComPtr<IWICBitmapDecoder> decoder;
@@ -332,12 +312,12 @@ private:
             &decoder
         );
         
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         // 获取第一帧
         ComPtr<IWICBitmapFrameDecode> frame;
         hr = decoder->GetFrame(0, &frame);
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         return LoadFromWICFrame(wicFactory.Get(), frame.Get());
     }
@@ -352,12 +332,12 @@ private:
             &decoder
         );
         
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         // 获取第一帧
         ComPtr<IWICBitmapFrameDecode> frame;
         hr = decoder->GetFrame(0, &frame);
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         return LoadFromWICFrame(wicFactory, frame.Get());
     }
@@ -368,7 +348,7 @@ private:
         // 转换格式为BGRA
         ComPtr<IWICFormatConverter> converter;
         HRESULT hr = wicFactory->CreateFormatConverter(&converter);
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         hr = converter->Initialize(
             frame,
@@ -379,12 +359,12 @@ private:
             WICBitmapPaletteTypeMedianCut
         );
         
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         // 获取尺寸
         UINT w, h;
         hr = converter->GetSize(&w, &h);
-        if (FAILED(hr)) return false;
+        if (Failed(hr)) return false;
         
         width = w;
         height = h;
@@ -396,7 +376,7 @@ private:
             &bitmap
         );
         
-        if (SUCCEEDED(hr)) {
+        if (Succeeded(hr)) {
             state = ResourceState::Loaded;
             memoryUsage = width * height * 4; // 32bpp
             UpdateAccessTime();
@@ -417,466 +397,6 @@ public:
     virtual void Update(float deltaTime) = 0;
 };
 
-// 音频资源基类
-export class AudioResource : public Resource {
-public:
-    virtual bool Play() = 0;
-    virtual bool Pause() = 0;
-    virtual bool Stop() = 0;
-    virtual bool IsPlaying() const = 0;
-    
-    virtual bool SetVolume(float volume) = 0;
-    virtual float GetVolume() const = 0;
-    
-    virtual bool SetLooping(bool looping) = 0;
-    virtual bool IsLooping() const = 0;
-};
-
-// 音乐资源
-export class MusicResource : public AudioResource {
-public:
-    ResourceType GetType() const override { return ResourceType::Music; }
-    
-    bool Load() override {
-        if (path.empty()) {
-            state = ResourceState::Error;
-            return false;
-        }
-        
-        // 这里可以添加加载音乐文件的代码
-        state = ResourceState::Loaded;
-        memoryUsage = 0; // 实际内存使用需要根据音频文件大小计算
-        UpdateAccessTime();
-        return true;
-    }
-    
-    bool LoadFromMemory(const void* data, size_t size) override {
-        // 这里可以添加从内存加载音乐的代码
-        state = ResourceState::Loaded;
-        memoryUsage = size;
-        UpdateAccessTime();
-        return true;
-    }
-    
-    void Unload() override {
-        state = ResourceState::Unloaded;
-        memoryUsage = 0;
-    }
-    
-    bool Save(const std::string& filePath = "") override {
-        // 简化实现
-        return false;
-    }
-    
-    bool Play() override {
-        // 这里可以添加播放音乐的代码
-        return true;
-    }
-    
-    bool Pause() override {
-        // 这里可以添加暂停音乐的代码
-        return true;
-    }
-    
-    bool Stop() override {
-        // 这里可以添加停止音乐的代码
-        return true;
-    }
-    
-    bool IsPlaying() const override {
-        // 这里可以添加检查音乐是否正在播放的代码
-        return false;
-    }
-    
-    bool SetVolume(float volume) override {
-        this->volume = std::max(0.0f, std::min(1.0f, volume));
-        return true;
-    }
-    
-    float GetVolume() const override {
-        return volume;
-    }
-    
-    bool SetLooping(bool looping) override {
-        this->looping = looping;
-        return true;
-    }
-    
-    bool IsLooping() const override {
-        return looping;
-    }
-    
-    bool FadeIn(float duration) {
-        // 这里可以添加淡入效果的代码
-        return true;
-    }
-    
-    bool FadeOut(float duration) {
-        // 这里可以添加淡出效果的代码
-        return true;
-    }
-    
-private:
-    float volume = 1.0f;
-    bool looping = false;
-};
-
-// 音效资源
-export class SoundEffectResource : public AudioResource {
-public:
-    ResourceType GetType() const override { return ResourceType::Sound; }
-    
-    bool Load() override {
-        if (path.empty()) {
-            state = ResourceState::Error;
-            return false;
-        }
-        
-        // 这里可以添加加载音效文件的代码
-        state = ResourceState::Loaded;
-        memoryUsage = 0; // 实际内存使用需要根据音频文件大小计算
-        UpdateAccessTime();
-        return true;
-    }
-    
-    bool LoadFromMemory(const void* data, size_t size) override {
-        // 这里可以添加从内存加载音效的代码
-        state = ResourceState::Loaded;
-        memoryUsage = size;
-        UpdateAccessTime();
-        return true;
-    }
-    
-    void Unload() override {
-        state = ResourceState::Unloaded;
-        memoryUsage = 0;
-    }
-    
-    bool Save(const std::string& filePath = "") override {
-        // 简化实现
-        return false;
-    }
-    
-    bool Play() override {
-        // 这里可以添加播放音效的代码
-        return true;
-    }
-    
-    bool Pause() override {
-        // 这里可以添加暂停音效的代码
-        return true;
-    }
-    
-    bool Stop() override {
-        // 这里可以添加停止音效的代码
-        return true;
-    }
-    
-    bool IsPlaying() const override {
-        // 这里可以添加检查音效是否正在播放的代码
-        return false;
-    }
-    
-    bool SetVolume(float volume) override {
-        this->volume = std::max(0.0f, std::min(1.0f, volume));
-        return true;
-    }
-    
-    float GetVolume() const override {
-        return volume;
-    }
-    
-    bool SetLooping(bool looping) override {
-        this->looping = looping;
-        return true;
-    }
-    
-    bool IsLooping() const override {
-        return looping;
-    }
-    
-    bool PlayOneShot() {
-        // 这里可以添加播放一次性音效的代码
-        return true;
-    }
-    
-private:
-    float volume = 1.0f;
-    bool looping = false;
-};
-
-// 对话资源
-export class DialogueResource : public Resource {
-public:
-    struct DialogueEntry {
-        std::string id;
-        std::string characterId;
-        std::string characterName;
-        std::string text;
-        std::string emotion;
-        std::string background;
-        std::string soundEffect;
-        float duration = 0.0f; // 自动播放时长，0表示手动
-        
-        // 选项
-        struct Choice {
-            std::string text;
-            std::string nextDialogueId;
-            std::string condition; // 触发条件
-            std::string effect;    // 选择效果
-        };
-        
-        std::vector<Choice> choices;
-        
-        // 解析逗号分隔的行
-        static DialogueEntry ParseFromCSV(const std::string& csvLine) {
-            DialogueEntry entry;
-            std::vector<std::string> fields;
-            
-            std::string currentField;
-            bool inQuotes = false;
-            
-            for (char c : csvLine) {
-                if (c == '"') {
-                    inQuotes = !inQuotes;
-                } else if (c == ',' && !inQuotes) {
-                    fields.push_back(Trim(currentField));
-                    currentField.clear();
-                } else {
-                    currentField += c;
-                }
-            }
-            fields.push_back(Trim(currentField));
-            
-            // 解析字段
-            if (fields.size() >= 1) entry.id = fields[0];
-            if (fields.size() >= 2) entry.characterId = fields[1];
-            if (fields.size() >= 3) entry.characterName = fields[2];
-            if (fields.size() >= 4) entry.text = fields[3];
-            if (fields.size() >= 5) entry.emotion = fields[4];
-            if (fields.size() >= 6) entry.background = fields[5];
-            if (fields.size() >= 7) entry.soundEffect = fields[6];
-            if (fields.size() >= 8 && !fields[7].empty()) {
-                entry.duration = std::stof(fields[7]);
-            }
-            
-            // 解析选项（如果有）
-            if (fields.size() >= 9) {
-                entry.choices = ParseChoices(fields[8]);
-            }
-            
-            return entry;
-        }
-        
-        static std::vector<Choice> ParseChoices(const std::string& choicesStr) {
-            std::vector<Choice> choices;
-            
-            // 格式：选项1文本->下一对话ID:条件:效果|选项2文本->...
-            std::stringstream ss(choicesStr);
-            std::string choiceStr;
-            
-            while (std::getline(ss, choiceStr, '|')) {
-                if (choiceStr.empty()) continue;
-                
-                Choice choice;
-                size_t arrowPos = choiceStr.find("->");
-                if (arrowPos != std::string::npos) {
-                    choice.text = choiceStr.substr(0, arrowPos);
-                    
-                    std::string rest = choiceStr.substr(arrowPos + 2);
-                    size_t colonPos1 = rest.find(':');
-                    
-                    if (colonPos1 != std::string::npos) {
-                        choice.nextDialogueId = rest.substr(0, colonPos1);
-                        
-                        size_t colonPos2 = rest.find(':', colonPos1 + 1);
-                        if (colonPos2 != std::string::npos) {
-                            choice.condition = rest.substr(colonPos1 + 1, colonPos2 - colonPos1 - 1);
-                            choice.effect = rest.substr(colonPos2 + 1);
-                        } else {
-                            choice.condition = rest.substr(colonPos1 + 1);
-                        }
-                    } else {
-                        choice.nextDialogueId = rest;
-                    }
-                } else {
-                    choice.text = choiceStr;
-                }
-                
-                choices.push_back(choice);
-            }
-            
-            return choices;
-        }
-        
-        static std::string Trim(const std::string& str) {
-            size_t first = str.find_first_not_of(" \t\n\r\"");
-            if (first == std::string::npos) return "";
-            size_t last = str.find_last_not_of(" \t\n\r\"");
-            return str.substr(first, last - first + 1);
-        }
-    };
-    
-    DialogueResource() = default;
-    
-    ResourceType GetType() const override { return ResourceType::Dialogue; }
-    
-    bool Load() override {
-        if (path.empty()) return false;
-        
-        std::ifstream file(path);
-        if (!file.is_open()) {
-            state = ResourceState::Error;
-            return false;
-        }
-        
-        dialogues.clear();
-        std::string line;
-        int lineNumber = 0;
-        
-        // 跳过UTF-8 BOM（如果有）
-        char bom[3];
-        file.read(bom, 3);
-        if (!(bom[0] == (char)0xEF && bom[1] == (char)0xBB && bom[2] == (char)0xBF)) {
-            file.seekg(0); // 没有BOM，重置到文件开头
-        } else {
-            lineNumber = 1;
-        }
-        
-        while (std::getline(file, line)) {
-            lineNumber++;
-            
-            // 跳过空行和注释
-            if (line.empty() || line[0] == '#') continue;
-            
-            try {
-                DialogueEntry entry = DialogueEntry::ParseFromCSV(line);
-                if (!entry.id.empty()) {
-                    dialogues[entry.id] = entry;
-                }
-            } catch (const std::exception& e) {
-                // 记录解析错误
-                SetMetadata("parse_error_line_" + std::to_string(lineNumber), e.what());
-            }
-        }
-        
-        file.close();
-        
-        state = dialogues.empty() ? ResourceState::Error : ResourceState::Loaded;
-        memoryUsage = CalculateMemoryUsage();
-        UpdateAccessTime();
-        
-        return state == ResourceState::Loaded;
-    }
-    
-    bool LoadFromMemory(const void* data, size_t size) override {
-        if (!data || size == 0) return false;
-        
-        std::string content(static_cast<const char*>(data), size);
-        std::stringstream ss(content);
-        
-        dialogues.clear();
-        std::string line;
-        int lineNumber = 0;
-        
-        while (std::getline(ss, line)) {
-            lineNumber++;
-            
-            // 跳过空行和注释
-            if (line.empty() || line[0] == '#') continue;
-            
-            try {
-                DialogueEntry entry = DialogueEntry::ParseFromCSV(line);
-                if (!entry.id.empty()) {
-                    dialogues[entry.id] = entry;
-                }
-            } catch (const std::exception& e) {
-                SetMetadata("parse_error_line_" + std::to_string(lineNumber), e.what());
-            }
-        }
-        
-        state = dialogues.empty() ? ResourceState::Error : ResourceState::Loaded;
-        memoryUsage = CalculateMemoryUsage();
-        UpdateAccessTime();
-        
-        return state == ResourceState::Loaded;
-    }
-    
-    void Unload() override {
-        dialogues.clear();
-        state = ResourceState::Unloaded;
-        memoryUsage = 0;
-    }
-    
-    bool Save(const std::string& filePath = "") override {
-        if (state != ResourceState::Loaded) return false;
-        
-        std::string savePath = filePath.empty() ? path : filePath;
-        std::ofstream file(savePath);
-        if (!file.is_open()) return false;
-        
-        // 写入对话数据
-        for (const auto& [id, entry] : dialogues) {
-            file << id << "," 
-                 << entry.characterId << "," 
-                 << entry.characterName << "," 
-                 << entry.text << "," 
-                 << entry.emotion << "," 
-                 << entry.background << "," 
-                 << entry.soundEffect << "," 
-                 << entry.duration;
-            
-            // 写入选项
-            if (!entry.choices.empty()) {
-                file << ",";
-                for (size_t i = 0; i < entry.choices.size(); i++) {
-                    const auto& choice = entry.choices[i];
-                    file << choice.text << "->" << choice.nextDialogueId;
-                    if (!choice.condition.empty()) {
-                        file << ":" << choice.condition;
-                        if (!choice.effect.empty()) {
-                            file << ":" << choice.effect;
-                        }
-                    }
-                    if (i < entry.choices.size() - 1) {
-                        file << "|";
-                    }
-                }
-            }
-            file << "\n";
-        }
-        
-        file.close();
-        return true;
-    }
-    
-    const std::unordered_map<std::string, DialogueEntry>& GetDialogues() const {
-        return dialogues;
-    }
-    
-    const DialogueEntry* GetDialogue(const std::string& id) const {
-        auto it = dialogues.find(id);
-        return it != dialogues.end() ? &(it->second) : nullptr;
-    }
-    
-private:
-    size_t CalculateMemoryUsage() const {
-        size_t size = 0;
-        for (const auto& [id, entry] : dialogues) {
-            size += id.size() + entry.characterId.size() + entry.characterName.size() + 
-                    entry.text.size() + entry.emotion.size() + entry.background.size() + 
-                    entry.soundEffect.size();
-            for (const auto& choice : entry.choices) {
-                size += choice.text.size() + choice.nextDialogueId.size() + 
-                        choice.condition.size() + choice.effect.size();
-            }
-        }
-        return size;
-    }
-    
-    std::unordered_map<std::string, DialogueEntry> dialogues;
-};
-
 // 资源管理器前向声明
 export class ResourceManager;
 
@@ -888,9 +408,9 @@ public:
         return instance;
     }
     
-    struct LoadTask {
+        struct LoadTask {
         std::string path;
-        ResourceType type;
+        std::function<std::shared_ptr<Resource>()> factory;  // 提交时类型已确定
         std::string resourceName;
         ResourceLifecycle lifecycle;
         std::function<void(std::shared_ptr<Resource>)> callback;
@@ -925,19 +445,20 @@ public:
         condition.notify_one();
     }
     
+        template<typename T>
     void QueueLoad(const std::string& path,
-                  ResourceType type,
-                  const std::string& resourceName,
-                  ResourceLifecycle lifecycle = ResourceLifecycle::Game,
-                  std::function<void(std::shared_ptr<Resource>)> callback = nullptr) {
-        LoadTask task{path, type, resourceName, lifecycle, callback};
+                   const std::string& resourceName,
+                   ResourceLifecycle lifecycle = ResourceLifecycle::Game,
+                   std::function<void(std::shared_ptr<Resource>)> callback = nullptr) {
+        // 工厂闭包走完整加载流程（LoadResource 设置名称/生命周期/加载/入缓存）
+        LoadTask task{path, [] { return std::make_shared<T>(); }, resourceName, lifecycle, callback};
         QueueLoad(task);
     }
-    
-    std::shared_ptr<Resource> LoadImmediate(const std::string& path,
-                                          ResourceType type,
-                                          const std::string& resourceName,
-                                          ResourceLifecycle lifecycle = ResourceLifecycle::Game);
+
+    template<typename T>
+    std::shared_ptr<T> LoadImmediate(const std::string& path,
+                                     const std::string& resourceName,
+                                     ResourceLifecycle lifecycle = ResourceLifecycle::Game);
     
     void PreloadCommonResources();
     
@@ -954,7 +475,12 @@ public:
 private:
     ResourceLoader() = default;
     ~ResourceLoader() {
-        Shutdown();
+        // 析构中 join 可能抛 std::system_error（线程状态异常）——析构抛异常会 terminate，必须吞掉
+        try {
+            Shutdown();
+        } catch (const std::exception& e) {
+            // 退出清理失败不阻断进程结束
+        }
     }
     
     void LoadThreadFunc();
@@ -969,6 +495,7 @@ private:
 
 // 资源管理器
 export class ResourceManager {
+public:
 public:
     static ResourceManager& GetInstance() {
         static ResourceManager instance;
@@ -996,70 +523,61 @@ public:
     }
     
     // 加载资源
-    std::shared_ptr<Resource> LoadResource(const std::string& path,
-                                         ResourceType type,
-                                         const std::string& resourceName,
-                                         ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
+        template<typename T>
+    std::shared_ptr<T> LoadResource(const std::string& path,
+                                    const std::string& resourceName,
+                                    ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
         // 检查资源是否已存在
-        if (auto existing = GetResource(resourceName)) {
+        if (auto existing = GetResourceAs<T>(resourceName)) {
             return existing;
         }
-        
-        // 尝试从资源池获取
-        auto resource = GetFromResourcePool(type, resourceName);
-        if (!resource) {
-            // 创建并加载资源
-            resource = CreateResource(type);
-            if (!resource) return nullptr;
-        }
-        
+        // 创建并加载资源
+        auto resource = CreateResource<T>();
+        if (!resource) return nullptr;
+        return std::static_pointer_cast<T>(LoadResourceImpl(path, resource, resourceName, lifecycle));
+    }
+
+    // 完整加载流程（非模板：供模板 LoadResource 与异步 Loader 共用）
+    std::shared_ptr<Resource> LoadResourceImpl(const std::string& path,
+                                               std::shared_ptr<Resource> resource,
+                                               const std::string& resourceName,
+                                               ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
         resource->name = resourceName;
         resource->path = path;
         resource->SetLifecycle(lifecycle);
-        
         // 设置D2D上下文（如果是美术资源）
         if (auto artResource = std::dynamic_pointer_cast<BitmapResource>(resource)) {
             artResource->SetD2DContext(d2dContext);
         }
-        
         // 加载资源
         resource->state = ResourceState::Loading;
         if (resource->Load()) {
             AddToCache(resourceName, resource);
             return resource;
-        } else {
-            return nullptr;
         }
+        return nullptr;
     }
     
     // 从内存加载资源
-    std::shared_ptr<Resource> LoadResourceFromMemory(const void* data,
-                                                   size_t size,
-                                                   ResourceType type,
-                                                   const std::string& resourceName,
-                                                   ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
+        template<typename T>
+    std::shared_ptr<T> LoadResourceFromMemory(const void* data,
+                                              size_t size,
+                                              const std::string& resourceName,
+                                              ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
         // 检查资源是否已存在
-        if (auto existing = GetResource(resourceName)) {
+        if (auto existing = GetResourceAs<T>(resourceName)) {
             return existing;
         }
-        
-        // 尝试从资源池获取
-        auto resource = GetFromResourcePool(type, resourceName);
-        if (!resource) {
-            // 创建并加载资源
-            resource = CreateResource(type);
-            if (!resource) return nullptr;
-        }
-        
+        // 创建并加载资源
+        auto resource = CreateResource<T>();
+        if (!resource) return nullptr;
         resource->name = resourceName;
         resource->SetLifecycle(lifecycle);
-        
         // 设置D2D上下文（如果是美术资源）
         if (auto artResource = std::dynamic_pointer_cast<BitmapResource>(resource)) {
             artResource->SetD2DContext(d2dContext);
         }
-        
-        // 加载资源
+        // 从内存加载资源
         resource->state = ResourceState::Loading;
         if (resource->LoadFromMemory(data, size)) {
             AddToCache(resourceName, resource);
@@ -1120,20 +638,17 @@ public:
         return std::dynamic_pointer_cast<T>(GetResource(resourceName));
     }
     
-    // 删除资源
+    // 删除资源（卸载并移出缓存与LRU列表）
     void RemoveResource(const std::string& resourceName) {
         auto it = resources.find(resourceName);
         if (it != resources.end()) {
+            it->second->Unload();
+            resources.erase(it);
             // 从LRU列表中移除
             auto lruIt = std::find(lruList.begin(), lruList.end(), resourceName);
             if (lruIt != lruList.end()) {
                 lruList.erase(lruIt);
             }
-            
-            // 尝试将资源放回池中
-            ReturnToResourcePool(it->second);
-            
-            resources.erase(it);
             UpdateTotalMemoryUsage();
         }
     }
@@ -1162,26 +677,12 @@ public:
     }
     
     // 预加载资源
+        template<typename T>
     void PreloadResource(const std::string& path,
-                        ResourceType type,
-                        const std::string& resourceName,
-                        ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
+                         const std::string& resourceName,
+                         ResourceLifecycle lifecycle = ResourceLifecycle::Game) {
         // 异步预加载
-        ResourceLoader::GetInstance().QueueLoad(path, type, resourceName, lifecycle);
-    }
-    
-    // 预加载多个资源
-    void PreloadResources(const std::vector<std::tuple<std::string, ResourceType, std::string, ResourceLifecycle>>& resourcesToPreload) {
-        for (const auto& [path, type, name, lifecycle] : resourcesToPreload) {
-            PreloadResource(path, type, name, lifecycle);
-        }
-    }
-    
-    // 预加载多个资源（兼容旧接口）
-    void PreloadResources(const std::vector<std::tuple<std::string, ResourceType, std::string>>& resourcesToPreload) {
-        for (const auto& [path, type, name] : resourcesToPreload) {
-            PreloadResource(path, type, name, ResourceLifecycle::Game);
-        }
+        ResourceLoader::GetInstance().QueueLoad<T>(path, resourceName, lifecycle);
     }
     
     // 获取所有资源名称
@@ -1194,11 +695,12 @@ public:
     }
     
     // 获取特定类型的所有资源
-    std::vector<std::shared_ptr<Resource>> GetResourcesByType(ResourceType type) const {
-        std::vector<std::shared_ptr<Resource>> result;
+        template<typename T>
+    std::vector<std::shared_ptr<T>> GetResourcesByType() const {
+        std::vector<std::shared_ptr<T>> result;
         for (const auto& [name, resource] : resources) {
-            if (resource->GetType() == type) {
-                result.push_back(resource);
+            if (auto typed = std::dynamic_pointer_cast<T>(resource)) {
+                result.push_back(typed);
             }
         }
         return result;
@@ -1224,31 +726,9 @@ private:
     }
     
     // 从资源池获取资源
-    std::shared_ptr<Resource> GetFromResourcePool(ResourceType type, const std::string& name) {
-        // 检查资源池
-        auto poolIt = resourcePools.find(type);
-        if (poolIt != resourcePools.end() && !poolIt->second.empty()) {
-            auto resource = poolIt->second.back();
-            poolIt->second.pop_back();
-            return resource;
-        }
-        return nullptr;
-    }
     
-    // 将资源返回池中
-    void ReturnToResourcePool(std::shared_ptr<Resource> resource) {
-        if (!resource) return;
-        
-        // 只回收特定类型的资源
-        ResourceType type = resource->GetType();
-        if (type == ResourceType::Bitmap || type == ResourceType::Color) {
-            // 重置资源状态
-            resource->Unload();
-            
-            // 添加到资源池
-            resourcePools[type].push_back(resource);
-        }
-    }
+    
+
     
     // 添加到缓存
     void AddToCache(const std::string& name, std::shared_ptr<Resource> resource) {
@@ -1279,11 +759,14 @@ private:
     // 应用缓存大小限制
     void EnforceCacheSizeLimit() {
         if (cacheSizeLimit == 0) return;
-        
+
         while (totalMemoryUsage > cacheSizeLimit && !lruList.empty()) {
+            // 空转保护：一整轮移除未减少内存（全部为 0 字节资源）则终止，避免死循环
+            size_t before = totalMemoryUsage;
             // 移除最久未使用的资源
             const std::string& leastUsed = lruList.back();
             RemoveResource(leastUsed);
+            if (totalMemoryUsage >= before) break;
         }
     }
     
@@ -1295,40 +778,29 @@ private:
         }
     }
     
-    // 创建资源实例
-    std::shared_ptr<Resource> CreateResource(ResourceType type) {
-        switch (type) {
-        case ResourceType::Color:
-            return std::make_shared<ColorResource>();
-        case ResourceType::Bitmap:
-            return std::make_shared<BitmapResource>();
-        case ResourceType::Dialogue:
-            return std::make_shared<DialogueResource>();
-        case ResourceType::Sound:
-            return std::make_shared<SoundEffectResource>();
-        case ResourceType::Music:
-            return std::make_shared<MusicResource>();
-        default:
-            return nullptr;
-        }
+    // 创建资源实例（编译期类型派发，无需注册表）
+    template<typename T>
+    std::shared_ptr<T> CreateResource() {
+        return std::make_shared<T>();
     }
+
     
     std::unordered_map<std::string, std::shared_ptr<Resource>> resources;
     std::list<std::string> lruList; // LRU缓存列表
-    std::unordered_map<ResourceType, std::vector<std::shared_ptr<Resource>>> resourcePools; // 资源池
-    size_t cacheSizeLimit = 512 * 1024 * 1024; // 默认512MB缓存限制
+        size_t cacheSizeLimit = 512 * 1024 * 1024; // 默认512MB缓存限制
     size_t totalMemoryUsage = 0;
     WinRTGraphicsContext* context = nullptr;
     ID2D1DeviceContext* d2dContext = nullptr;
 };
 
+
 // ResourceLoader方法实现
-inline std::shared_ptr<Resource> ResourceLoader::LoadImmediate(const std::string& path,
-                                                              ResourceType type,
-                                                              const std::string& resourceName,
-                                                              ResourceLifecycle lifecycle) {
+template<typename T>
+inline std::shared_ptr<T> ResourceLoader::LoadImmediate(const std::string& path,
+                                                        const std::string& resourceName,
+                                                        ResourceLifecycle lifecycle) {
     auto& manager = ResourceManager::GetInstance();
-    return manager.LoadResource(path, type, resourceName, lifecycle);
+    return manager.LoadResource<T>(path, resourceName, lifecycle);
 }
 
 inline void ResourceLoader::PreloadCommonResources() {
@@ -1364,7 +836,9 @@ inline void ResourceLoader::LoadThreadFunc() {
         
         // 执行加载
         auto& manager = ResourceManager::GetInstance();
-        auto resource = manager.LoadResource(task.path, task.type, task.resourceName, task.lifecycle);
+        // 按提交时确定的工厂创建实例，再走完整加载（模板派发，无需类型枚举）
+        auto resource = task.factory();
+        resource = manager.LoadResourceImpl(task.path, resource, task.resourceName, task.lifecycle);
         
         // 调用回调
         if (task.callback) {
@@ -1376,10 +850,10 @@ inline void ResourceLoader::LoadThreadFunc() {
 // 资源管理命名空间，提供便捷函数
 export namespace Resources {
     // 加载资源
-    inline std::shared_ptr<Resource> Load(const std::string& path,
-                                         ResourceType type,
-                                         const std::string& resourceName) {
-        return ResourceManager::GetInstance().LoadResource(path, type, resourceName);
+    template<typename T>
+    inline std::shared_ptr<T> Load(const std::string& path,
+                                   const std::string& resourceName) {
+        return ResourceManager::GetInstance().LoadResource<T>(path, resourceName);
     }
     
     // 获取资源

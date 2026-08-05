@@ -1,12 +1,14 @@
 module;
 
-#include "macros.h"
+#ifdef EVENT_LOG
+#define EVENT_LogTrace(msg) LogTrace(msg)
+#else
+#define EVENT_LogTrace(msg)
+#endif
 
 export module Framework.ECS:Event;
 
 import std;
-
-import <unordered_map>;
 import Logger;
 import :Types;
 
@@ -144,79 +146,79 @@ export class EventManager {
 public:
     // 订阅事件（实体级别）
     template<typename EventType>
-    void Subscribe(EntityID entity, 
+    void Subscribe(EntityID entity,
                    std::function<void(EntityID, std::shared_ptr<EventType>)> handler) {
         if (entity == INVALID_ENTITY_ID) {
-            LOG_ERROR("尝试使用无效实体订阅事件");
+            LogError("尝试使用无效实体订阅事件");
             return;
         }
-        
+
         if (!handler) {
-            LOG_ERROR("尝试使用空事件处理器订阅");
+            LogError("尝试使用空事件处理器订阅");
             return;
         }
-        
+
         std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
         auto eventHandler = std::make_shared<EntityEventHandler<EventType>>(std::move(handler));
         // 注册事件类型
         EventTypeID eventType = RegisterEventType<EventType>();
-        
+
         // 存储事件处理器
         entitySubscriptions[entity][eventType].push_back(eventHandler);
-        LOG_DEBUG("实体 " + std::to_string(entity) + " 已订阅事件: " + std::string(typeid(EventType).name()));
+        LogDebug("实体 " + std::to_string(entity) + " 已订阅事件: " + std::string(typeid(EventType).name()));
     }
-    
+
     // 订阅事件（系统级别）
     template<typename EventType>
     void Subscribe(std::function<void(EntityID, std::shared_ptr<EventType>)> handler) {
         if (!handler) {
-            LOG_ERROR("尝试使用空事件处理器订阅");
+            LogError("尝试使用空事件处理器订阅");
             return;
         }
-        
+
         std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
         auto eventHandler = std::make_shared<SystemEventHandler<EventType>>(std::move(handler));
         // 注册事件类型
         EventTypeID eventType = RegisterEventType<EventType>();
-        
+
         // 存储系统级别处理器
         systemSubscriptions[eventType].push_back(eventHandler);
-        LOG_DEBUG("系统已订阅事件: " + std::string(typeid(EventType).name()));
+        LogDebug("系统已订阅事件: " + std::string(typeid(EventType).name()));
     }
-    
-    // 取消订阅（实体级别）
+
+    // 取消订阅（实体级别，按实体+事件类型）
     template<typename EventType>
     void Unsubscribe(EntityID entity) {
         if (entity == INVALID_ENTITY_ID) {
-            LOG_ERROR("尝试使用无效实体取消订阅事件");
+            LogError("尝试使用无效实体取消订阅事件");
             return;
         }
-        
+
         std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
         EventTypeID eventType = GetEventTypeID<EventType>();
-        
+
         auto entityIt = entitySubscriptions.find(entity);
         if (entityIt != entitySubscriptions.end()) {
             entityIt->second.erase(eventType);
-            
+
             // 如果实体没有其他订阅，移除实体条目
             if (entityIt->second.empty()) {
                 entitySubscriptions.erase(entityIt);
             }
-            LOG_DEBUG("实体 " + std::to_string(entity) + " 已取消订阅事件: " + std::string(typeid(EventType).name()));
+            LogDebug("实体 " + std::to_string(entity) + " 已取消订阅事件: " + std::string(typeid(EventType).name()));
         }
     }
-    
-    // 取消订阅（系统级别）
+
+    // 取消订阅（系统级别，按事件类型删除全部订阅者）
     template<typename EventType>
     void Unsubscribe() {
         std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
         EventTypeID eventType = GetEventTypeID<EventType>();
-        
+
         auto systemIt = systemSubscriptions.find(eventType);
         if (systemIt != systemSubscriptions.end()) {
             systemSubscriptions.erase(systemIt);
-            LOG_DEBUG("系统已取消订阅事件: " + std::string(typeid(EventType).name()));
+            LogDebug("系统已取消订阅事件: " + std::string(typeid(EventType).name()));
         }
     }
     
@@ -225,7 +227,7 @@ public:
         std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
         size_t count = systemSubscriptions.size();
         systemSubscriptions.clear();
-        LOG_DEBUG("已取消所有系统订阅: " + std::to_string(count) + " 个订阅已移除");
+        LogDebug("已取消所有系统订阅: " + std::to_string(count) + " 个订阅已移除");
     }
     
     // 取消特定类型索引的系统级别订阅
@@ -235,14 +237,14 @@ public:
         if (typeIt != eventTypeMap.end()) {
             EventTypeID eventTypeID = typeIt->second;
             systemSubscriptions.erase(eventTypeID);
-            LOG_DEBUG("系统已按类型索引取消订阅事件");
+            LogDebug("系统已按类型索引取消订阅事件");
         }
     }
     
     // 取消所有订阅（实体级别）
     void UnsubscribeAll(EntityID entity) {
         if (entity == INVALID_ENTITY_ID) {
-            LOG_ERROR("尝试为无效实体取消所有事件订阅");
+            LogError("尝试为无效实体取消所有事件订阅");
             return;
         }
         
@@ -251,7 +253,7 @@ public:
         if (entityIt != entitySubscriptions.end()) {
             size_t count = entityIt->second.size();
             entitySubscriptions.erase(entityIt);
-            LOG_DEBUG("已取消实体 " + std::to_string(entity) + " 的所有事件订阅: " + std::to_string(count) + " 个订阅已移除");
+            LogDebug("已取消实体 " + std::to_string(entity) + " 的所有事件订阅: " + std::to_string(count) + " 个订阅已移除");
         }
     }
     
@@ -260,37 +262,39 @@ public:
     void EmitImmediate(EntityID sourceEntity, Args&&... args) {
         auto event = std::make_shared<EventType>(std::forward<Args>(args)...);
         if (!event) {
-            LOG_ERROR("创建事件失败");
+            LogError("创建事件失败");
             return;
         }
-        
+
         event->SetSourceEntity(sourceEntity);
         EventWrapper eventWrapper(event);
-        
+
         EventTypeID eventType = GetEventTypeID<EventType>();
-        
+
         std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
-        
-        // 处理系统级别订阅
+
+        // 复制处理器列表再分发：处理器内可能取消订阅（如场景销毁重建），避免迭代器失效
         auto systemIt = systemSubscriptions.find(eventType);
         if (systemIt != systemSubscriptions.end()) {
-            for (auto& handler : systemIt->second) {
+            auto handlers = systemIt->second;
+            for (auto& handler : handlers) {
                 handler->HandleEvent(sourceEntity, eventWrapper);
             }
         }
-        
+
         // 处理实体级别订阅
         auto entityIt = entitySubscriptions.find(sourceEntity);
         if (entityIt != entitySubscriptions.end()) {
             auto eventIt = entityIt->second.find(eventType);
             if (eventIt != entityIt->second.end()) {
-                for (auto& handler : eventIt->second) {
+                auto handlers = eventIt->second;
+                for (auto& handler : handlers) {
                     handler->HandleEvent(sourceEntity, eventWrapper);
                 }
             }
         }
-        
-        LOG_DEBUG("已触发立即事件: " + std::string(typeid(EventType).name()) + " 来自实体 " + std::to_string(sourceEntity));
+
+        LogDebug("已触发立即事件: " + std::string(typeid(EventType).name()) + " 来自实体 " + std::to_string(sourceEntity));
     }
     
     // 触发事件（异步，放入队列）
@@ -298,7 +302,7 @@ public:
     void Emit(EntityID sourceEntity, Args&&... args) {
         auto event = std::make_shared<EventType>(std::forward<Args>(args)...);
         if (!event) {
-            LOG_ERROR("创建事件失败");
+            LogError("创建事件失败");
             return;
         }
         
@@ -306,7 +310,7 @@ public:
         EventWrapper eventWrapper(event);
         
         eventQueue.Push(sourceEntity, eventWrapper);
-        LOG_DEBUG("已将事件加入队列: " + std::string(typeid(EventType).name()) + " 来自实体 " + std::to_string(sourceEntity));
+        EVENT_LogTrace("已将事件加入队列: " + std::string(typeid(EventType).name()) + " 来自实体 " + std::to_string(sourceEntity));
     }
     
     // 处理队列中的所有事件
@@ -315,32 +319,34 @@ public:
         size_t eventCount = events.size();
         
         if (eventCount > 0) {
-            LOG_DEBUG("正在处理 " + std::to_string(eventCount) + " 个队列事件");
+            EVENT_LogTrace("正在处理 " + std::to_string(eventCount) + " 个队列事件");
         }
         
         for (const auto& [entity, eventWrapper] : events) {
             std::scoped_lock<std::recursive_mutex> lock(subscriptionMutex);
-            
+
             // 获取事件类型
             auto typeIt = eventTypeMap.find(eventWrapper.GetTypeIndex());
             if (typeIt == eventTypeMap.end()) continue;
-            
+
             EventTypeID eventType = typeIt->second;
-            
-            // 处理系统级别订阅
+
+            // 复制处理器列表再分发：处理器内可能取消订阅（如场景销毁重建），避免迭代器失效
             auto systemIt = systemSubscriptions.find(eventType);
             if (systemIt != systemSubscriptions.end()) {
-                for (auto& handler : systemIt->second) {
+                auto handlers = systemIt->second;
+                for (auto& handler : handlers) {
                     handler->HandleEvent(entity, eventWrapper);
                 }
             }
-            
+
             // 处理实体级别订阅
             auto entityIt = entitySubscriptions.find(entity);
             if (entityIt != entitySubscriptions.end()) {
                 auto eventIt = entityIt->second.find(eventType);
                 if (eventIt != entityIt->second.end()) {
-                    for (auto& handler : eventIt->second) {
+                    auto handlers = eventIt->second;
+                    for (auto& handler : handlers) {
                         handler->HandleEvent(entity, eventWrapper);
                     }
                 }
@@ -362,20 +368,20 @@ public:
         // 注册新的事件类型
         EventTypeID newTypeID = nextEventTypeID++;
         eventTypeMap[typeIndex] = newTypeID;
-        LOG_DEBUG("已注册新事件类型: " + std::string(typeid(EventType).name()) + "  ID: " + std::to_string(newTypeID));
+        LogDebug("已注册新事件类型: " + std::string(typeid(EventType).name()) + "  ID: " + std::to_string(newTypeID));
         return newTypeID;
     }
     
     // 清空所有事件
     void ClearAllEvents() {
         eventQueue.Clear();
-        LOG_DEBUG("已清除所有队列事件");
+        LogDebug("已清除所有队列事件");
     }
     
     // 获取待处理事件数量
     size_t GetPendingEventCount() const {
         size_t count = eventQueue.Size();
-        LOG_DEBUG("待处理事件数量: " + std::to_string(count));
+        LogDebug("待处理事件数量: " + std::to_string(count));
         return count;
     }
     
@@ -387,13 +393,13 @@ private:
             if (eventTypeMap.find(typeIndex) == eventTypeMap.end()) {
                 EventTypeID newTypeID = nextEventTypeID++;
                 eventTypeMap[typeIndex] = newTypeID;
-                LOG_DEBUG("已注册新事件类型: " + std::string(typeid(EventType).name()) + "  ID: " + std::to_string(newTypeID));
+                LogDebug("已注册新事件类型: " + std::string(typeid(EventType).name()) + "  ID: " + std::to_string(newTypeID));
                 return newTypeID;
             }
             return eventTypeMap[typeIndex];
         }
         catch (const std::exception& e) {
-            LOG_ERROR(std::string("注册事件类型失败: ") + e.what());
+            LogError(std::string("注册事件类型失败: ") + e.what());
             return INVALID_EVENT_TYPE_ID;
         }
     }
@@ -401,22 +407,22 @@ private:
 private:
     // 事件类型映射
     std::unordered_map<std::type_index, EventTypeID> eventTypeMap;
-    
+
     // 订阅关系：实体ID -> 事件类型 -> 处理器列表
-    std::unordered_map<EntityID, 
-        std::unordered_map<EventTypeID, 
+    std::unordered_map<EntityID,
+        std::unordered_map<EventTypeID,
             std::vector<std::shared_ptr<IEventHandler>>>> entitySubscriptions;
-    
+
     // 系统级别订阅：事件类型 -> 处理器列表
-    std::unordered_map<EventTypeID, 
+    std::unordered_map<EventTypeID,
         std::vector<std::shared_ptr<IEventHandler>>> systemSubscriptions;
-    
+
     // 事件队列
     ThreadSafeEventQueue eventQueue;
-    
+
     // 线程安全
     mutable std::recursive_mutex subscriptionMutex;
-    
+
     // 事件类型计数器
     static EventTypeID nextEventTypeID;
 };

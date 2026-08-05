@@ -1,0 +1,31 @@
+{
+  "name": "Bullet_SpreadLaser",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "SpreadLaser",
+      "color": "60,255,255",
+      "width": 5,
+      "height": 15
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Bullet",
+      "bulletType": "Normal",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 1.5,
+      "speed": 800
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 5,
+      "sizeHeight": 15
+    }
+  ]
+}

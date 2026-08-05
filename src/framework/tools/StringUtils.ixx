@@ -1,7 +1,5 @@
 module;
 
-//#include "macros.h" //A record for microsoft/STL issue#6389.
-#include "ctype.h"
 
 export module Framework.Tools.StringUtils;
 
@@ -47,7 +45,7 @@ export namespace StringUtils {
     /// <returns>转换后的布尔值</returns>
     export inline bool ToBool(const std::string& str, bool defaultValue = false) {
         std::string lowerStr = str;
-        std::transform(lowerStr.begin(), lowerStr.end(), lowerStr.begin(), ::tolower);
+        std::transform(lowerStr.begin(), lowerStr.end(), lowerStr.begin(), [](unsigned char c) { return std::tolower(c); });
         
         if (lowerStr == "true" || lowerStr == "1" || lowerStr == "yes" || lowerStr == "y") {
             return true;
@@ -147,7 +145,7 @@ export namespace StringUtils {
     /// <returns>小写字符串</returns>
     export inline std::string ToLower(const std::string& str) {
         std::string result = str;
-        std::transform(result.begin(), result.end(), result.begin(), ::tolower);
+        std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return std::tolower(c); });
         return result;
     }
     
@@ -158,7 +156,7 @@ export namespace StringUtils {
     /// <returns>大写字符串</returns>
     export inline std::string ToUpper(const std::string& str) {
         std::string result = str;
-        std::transform(result.begin(), result.end(), result.begin(), ::toupper);
+        std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return std::toupper(c); });
         return result;
     }
     

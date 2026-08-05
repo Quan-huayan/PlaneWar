@@ -1,0 +1,35 @@
+{
+  "name": "Bullet_Homing",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "HomingBullet",
+      "color": "180,80,255",
+      "width": 8,
+      "height": 8
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Bullet",
+      "bulletType": "Homing",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 2.0,
+      "speed": 800
+    },
+    {
+      "type": "TrackBullet",
+      "trackRange": 400,
+      "turnSpeed": 6
+    },
+    {
+      "type": "Collision",
+      "shape": "Circle",
+      "radius": 4
+    }
+  ]
+}

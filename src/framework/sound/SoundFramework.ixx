@@ -1,12 +1,14 @@
 module;
 
-#include "depend.h"
 
 export module Framework.Sound;
+import Framework.Platform;
+
+using namespace Microsoft::WRL;
 
 import std;
 
-import <unordered_map>;
+
 import Utils;
 import Logger;
 
@@ -87,9 +89,9 @@ private:
     float masterVolume;
     
     // COM 接口
-    Microsoft::WRL::ComPtr<IMMDeviceEnumerator> deviceEnumerator;
-    Microsoft::WRL::ComPtr<IMMDevice> defaultDevice;
-    Microsoft::WRL::ComPtr<IAudioClient> audioClient;
+    ComPtr<IMMDeviceEnumerator> deviceEnumerator;
+    ComPtr<IMMDevice> defaultDevice;
+    ComPtr<IAudioClient> audioClient;
     
     bool InitializeCOM();
     bool InitializeAudioDevice();

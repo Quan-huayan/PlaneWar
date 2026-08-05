@@ -1,0 +1,48 @@
+{
+  "name": "Enemy_Jammer",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "JammerEnemy",
+      "color": "200,100,200",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 32,
+      "sizeHeight": 32
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 40,
+        "max": 40,
+        "baseValue": 40,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "BasicLaser",
+      "damage": 3.0,
+      "fireRate": 1.2,
+      "friendly": false,
+      "ammo": -1
+    },
+    {
+      "type": "EnemyScript",
+      "enemyType": "Jammer",
+      "score": 12,
+      "exp": 5,
+      "moveSpeed": 220,
+      "sightRange": 300
+    }
+  ]
+}

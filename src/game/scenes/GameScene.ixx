@@ -1,38 +1,45 @@
 // GameScene.ixx
 module;
 
-#include "depend.h"
-#include "macros.h"
 
 export module StarSurvivor.Game.Scenes:GameScene;
+import Framework.Platform;
+import StarSurvivor.AssetIds;
 
 import Logger;
 import Framework;
-import Framework.Scene;
-import Framework.GameObject;
+import GameFramework.Scene;
+import GameFramework.GameObject;
 import GameFramework;
+import StarSurvivor.Systems.Tools.PrefabFactory;
+import GameFramework.Screen;
 import StarSurvivor.Events;
-import StarSurvivor.Components.SpriteComponent;
-import StarSurvivor.Components.CameraComponent;
-import StarSurvivor.Components.GameStateComponent;
-import StarSurvivor.Components.TransformComponent;
+import GameFramework.Components.GameStateComponent;
+import GameFramework.Components.TransformComponent;
 import StarSurvivor.Components.PlayerShipComponent;
 import StarSurvivor.Components.PropertyComponent;
 import StarSurvivor.Components.WeaponComponent;
-import StarSurvivor.Components.PhysicsComponent;
+import GameFramework.Components.PhysicsComponent;
 import StarSurvivor.Components.ExperienceComponent;
 import StarSurvivor.Components.BulletComponent;
-import StarSurvivor.Components.CollisionComponent;
+import GameFramework.Components.CollisionComponent;
 import StarSurvivor.Systems.GameManagerSystem;
 import StarSurvivor.Systems.StorySystem;
-import StarSurvivor.Systems.UISystem;
+import GameFramework.UI.UISystem;
 import StarSurvivor.Systems.UpgradeSystem;
 import StarSurvivor.Systems.UpgradeTypes;
 import StarSurvivor.Systems.RenderSystem;
-import StarSurvivor.Systems.InputSystem;
 import StarSurvivor.Systems.Story.StoryManager;
-import StarSurvivor.Game.Views;
-import StarSurvivor.Systems.Tools.EntityFactory;
+import StarSurvivor.Systems.GameRenderPass;
+import StarSurvivor.Game.Views.HUDView;
+import StarSurvivor.Game.Views.PauseView;
+import StarSurvivor.Game.Views.GameOverView;
+import StarSurvivor.Game.Views.UpgradeView;
+import StarSurvivor.Game.Views.GameEndView;
+import GameFramework.UI.Views.ViewManager;
+import StarSurvivor.Game.Config;
+import GameFramework.UI.UIStateMachine;
+import StarSurvivor.UIFlow;
 
 // 游戏场景类
 export class GameScene : public Scene {
@@ -40,12 +47,10 @@ public:
     GameScene() : Scene("GameScene") {}
     
     bool Initialize() override {
-        LOG_INFO("初始化游戏场景...");
+        LogInfo("初始化游戏场景...");
         
         // 预加载游戏资源
-        LOG_INFO("预加载游戏资源...");
-        EntityFactory::PreloadEnemyResources();
-        EntityFactory::PreloadOtherResources();
+        LogInfo("预加载游戏资源...");
         
         // 初始化游戏状态
         InitializeGameState();
@@ -67,10 +72,14 @@ public:
         
         // 初始化视图
         InitializeViews();
-        
-        // 设置UI回调
-        SetupUICallbacks();
-        
+
+        // 初始化游戏渲染通道（背景/世界/血条/特效；单例共享）
+        GameRenderPass::GetInstance().Initialize();
+
+        // 初始化 UI 状态机（初始状态：游戏进行中；视图在场景激活时才应用可见集）
+        uiState = BuildUIFlowStateMachine();
+        uiState.TransitionTo(static_cast<int>(GameUIState::Playing));
+
         // 注册输入事件回调
         if (inputSystem) {
             inputSystem->SubscribeToKeyInputEvent([this](int keyCode) {
@@ -80,28 +89,38 @@ public:
         }
 
         auto& eventManager = coordinator.GetEventManager();
-        eventManager.Subscribe<GamePauseEvent>([this](ECS::EntityID, std::shared_ptr<GamePauseEvent> event) {
-            if(IsActive()) OnGamePauseEvent(event -> isPaused);
-        });
-        eventManager.Subscribe<GameOverEvent>([this](ECS::EntityID, std::shared_ptr<GameOverEvent> event) {
-            if(IsActive()) OnGameOverEvent(event -> score);
-        });
-        eventManager.Subscribe<GameResetEvent>([this](ECS::EntityID, std::shared_ptr<GameResetEvent> event) {
-            if(IsActive()) RestartGame();
-        });
-        eventManager.Subscribe<ReturnToMainMenuEvent>([this](ECS::EntityID, std::shared_ptr<ReturnToMainMenuEvent> event) {
-            if(IsActive())
-            {
-                Destroy();
-                GetGameFramework().GetSceneManager().SetActiveScene("StartScene");
-            }
-        });
+        // 事件订阅单次常驻：场景对象在 SceneManager 中常驻（从不销毁重建），
+        // 首次 Initialize 订阅一次，RestartGame 后不再重复订阅，Destroy 也不取消——
+        // 避免按事件类型取消订阅误删 GameManagerSystem 等系统对同一事件的订阅
+        if (!eventSubscribed) {
+            eventManager.Subscribe<GamePauseEvent>([this](ECS::EntityID, std::shared_ptr<GamePauseEvent> event) {
+                if(IsActive()) {
+                    uiState.TransitionTo(event->isPaused
+                        ? static_cast<int>(GameUIState::Paused)
+                        : static_cast<int>(GameUIState::Playing));
+                    ApplyVisibleSet();
+                }
+            });
+            eventManager.Subscribe<GameOverEvent>([this](ECS::EntityID, std::shared_ptr<GameOverEvent> event) {
+                if(IsActive()) OnGameOverEvent(event -> score);
+            });
+            eventManager.Subscribe<GameResetEvent>([this](ECS::EntityID, std::shared_ptr<GameResetEvent> event) {
+                if(IsActive()) RestartGame();
+            });
+            eventManager.Subscribe<ReturnToMainMenuEvent>([this](ECS::EntityID, std::shared_ptr<ReturnToMainMenuEvent> event) {
+                if(IsActive())
+                {
+                    Destroy();
+                    GetGameApplication().GetSceneManager().SetActiveScene("StartScene");
+                }
+            });
+            eventManager.Subscribe<GameClearEvent>([this](ECS::EntityID, std::shared_ptr<GameClearEvent> event) {
+                if(IsActive()) OnGameClearEvent(event->level);
+            });
+            eventSubscribed = true;
+        }
 
-        eventManager.Subscribe<GameClearEvent>([this](ECS::EntityID, std::shared_ptr<GameClearEvent> event) {
-            if(IsActive()) OnGameClearEvent(event->level);
-        });
-
-        GetGameFramework().Render();//手动触发渲染以避免漏帧导致的窗口撕裂。
+        GetGameApplication().Render();//手动触发渲染以避免漏帧导致的窗口撕裂。
         
         return true;
     }
@@ -118,19 +137,18 @@ public:
     }
     
     void Destroy() override {
-        // 取消事件订阅
-        auto& eventManager = ECS::GetCoordinator().GetEventManager();
-        eventManager.Unsubscribe<GamePauseEvent>();
-        eventManager.Unsubscribe<GameOverEvent>();
-        eventManager.Unsubscribe<GameResetEvent>();
-        eventManager.Unsubscribe<GameClearEvent>();
-        
+        // 事件订阅保持常驻（单次订阅，见 Initialize），不在此取消——
+        // 场景对象常驻 SceneManager，订阅生命周期与场景对象一致，且取消会误删系统订阅
         // 清理游戏场景资源
-        LOG_INFO("清理游戏场景资源...");
+        LogInfo("清理游戏场景资源...");
         
-        // 清理视图（只注销当前场景的视图）
+        // 清理视图（移除本场景独占视图；Background 为跨场景共享视图）
         auto& viewManager = ViewManager::GetInstance();
-        viewManager.UnregisterViewsForScene(GetName());
+        viewManager.RemoveViewByType<HUDView>();
+        viewManager.RemoveViewByType<PauseView>();
+        viewManager.RemoveViewByType<GameOverView>();
+        viewManager.RemoveViewByType<UpgradeView>();
+        viewManager.RemoveViewByType<GameEndView>();
 
         // 清理玩家资源
         if (player) {
@@ -139,18 +157,14 @@ public:
         }
         
         // 重置视图指针
-        backgroundView = nullptr;
-        gameView = nullptr;
-        healthBarView = nullptr;
         hudView = nullptr;
         pauseView = nullptr;
         gameOverView = nullptr;
         gameEndView = nullptr;
-        effectView = nullptr;
         upgradeView = nullptr;
         
         // 清理游戏中所有实体：包括游戏状态
-        ECS::GetCoordinator().DestoryAllEntities();
+        ECS::GetCoordinator().DestroyAllEntities();
         
         // 重置游戏状态
         gameState = nullptr;
@@ -162,84 +176,33 @@ public:
     }
     
     void OnActivated() override {
-        LOG_INFO("游戏场景被激活");
-        // 场景激活时的逻辑
-        // 例如：恢复视图、继续游戏逻辑等
-        auto& viewManager = ViewManager::GetInstance();
-        if (backgroundView) {
-            backgroundView->SetVisible(true);
-        }
-        if (gameView) {
-            gameView->SetVisible(true);
-        }
-        if (healthBarView) {
-            healthBarView->SetVisible(true);
-        }
-        if (effectView) {
-            effectView->SetVisible(true);
-        }
-        if (hudView) {
-            hudView->SetVisible(true);
-        }
-        // 如果游戏已经结束，显示相应的结束界面
-        if (gameState && gameState->isGameOver) {
-            if (gameState->isGameClear && gameEndView) {
-                gameEndView->SetVisible(true);
-            } else if (gameOverView) {
-                gameOverView->SetVisible(true);
-            }
-        }
-        // 如果游戏暂停，显示暂停界面
-        if (gameState && gameState->isPaused && pauseView) {
-            pauseView->SetVisible(true);
-        }
-        // 如果正在显示升级选项，显示升级界面
-        if (showUpgradeSelection && upgradeView) {
-            upgradeView->SetVisible(true);
-        }
+        LogInfo("游戏场景被激活");
+        // 状态机重放可见集（取代按游戏状态手动推导可见性）
+        ApplyVisibleSet();
     }
-    
+
     void OnUnactivated() override {
-        LOG_INFO("游戏场景被取消激活");
-        // 场景取消激活时的逻辑
-        // 例如：隐藏视图、暂停游戏等
-        auto& viewManager = ViewManager::GetInstance();
-        if (backgroundView) {
-            backgroundView->SetVisible(false);
-        }
-        if (gameView) {
-            gameView->SetVisible(false);
-        }
-        if (pauseView) {
-            pauseView->SetVisible(false);
-        }
-        if (gameOverView) {
-            gameOverView->SetVisible(false);
-        }
-        if (healthBarView) {
-            healthBarView->SetVisible(false);
-        }
-        if (effectView) {
-            effectView->SetVisible(false);
-        }
-        if (hudView) {
-            hudView->SetVisible(false);
-        }
-        if (upgradeView) {
-            upgradeView->SetVisible(false);
-        }
-        if (gameEndView) {
-            gameEndView->SetVisible(false);
-        }
-        // 暂停游戏
+        LogInfo("游戏场景被取消激活");
+        // 隐藏全部视图（场景未激活时不应渲染；游戏渲染通道随场景激活状态停用）
+        if (hudView) hudView->SetVisible(false);
+        if (pauseView) pauseView->SetVisible(false);
+        if (upgradeView) upgradeView->SetVisible(false);
+        if (gameOverView) gameOverView->SetVisible(false);
+        if (gameEndView) gameEndView->SetVisible(false);
+        // 场景取消激活时暂停游戏
         if (gameManagerSystem) {
             gameManagerSystem->Pause();
         }
     }
 
-    void Render(WinRTGraphicsContext* context)
+    void RenderGame(WinRTGraphicsContext* context) override {
+        // 游戏渲染通道：背景星空 → 世界 → 血条 → 特效
+        GameRenderPass::GetInstance().Render(context);
+    }
+
+    void RenderUI(WinRTGraphicsContext* context) override
     {
-        // 然后渲染UI
+        // UI 渲染（HUD 与弹窗）
         uiSystem->Show(context);
     }
 
@@ -257,8 +220,12 @@ public:
             gameState->gameMode = GameStateComponent::GameMode::Survival;
             gameState->gameTime = 0;
             gameState->score = 0;
+            // 难度取 GameManagerSystem 当前关卡的初始值（场景重建/重开时保持关卡难度）
             gameState->difficulty = 1.0f;
-            
+            if (auto gms = ECS::GetCoordinator().GetSystemManager().GetSystem<GameManagerSystem>()) {
+                gameState->difficulty = gms->GetResetDifficulty();
+            }
+
             // 初始化解锁内容
             gameState->unlockedShips["Guardian"] = true;
             gameState->unlockedWeapons["BasicLaser"] = true;
@@ -267,55 +234,49 @@ public:
     
     void CreatePlayer() {
         // 创建玩家战机
-        player = CreateSprite("Player", ColorF::FromRGB(80, 80, 80), 32, 32);
-        
+        // 从玩家 Prefab 装配（外观/基础数值数据驱动；运行时配置保留代码覆盖）
+        const auto screenSize = Screen::GetScreenSize();
+        player = PrefabFactory::Instantiate(this, "Player_Fortress",
+            screenSize.width / 2.0f, screenSize.height * 3.0f / 4.0f);
+        player.SetName("Player");   // 敌机 AI 按名查找玩家（EnemyComponent::GetPlayer）
+
         if (player) {
             auto playerTransform = player.GetComponent<TransformComponent>();
             auto property = player.AddComponent<PropertyComponent>();
             auto weapon = player.AddComponent<WeaponComponent>();
             auto exp = player.AddComponent<ExperienceComponent>();
-            auto collision = player.AddComponent<CollisionComponent>();
+            auto collision = player.GetComponent<CollisionComponent>();
             auto physics = player.AddComponent<PhysicsComponent>();
             auto sprite = player.GetComponent<SpriteComponent>();
-            auto playerShip = player.AddScriptComponent<PlayerShipComponent>();//最后加入保证正确启动
+            auto playerShip = player.AddScriptComponent<PlayerShipComponent>();//最后加入保证正确启动（Prefab 不含脚本组件）
             
-            if (sprite) {
-                // 使用资源管理器加载精灵
-                sprite->SetAsset("Player");
-            }
-            
-            if (playerTransform) {
-                playerTransform->SetPosition({WINDOW_WIDTH/2, WINDOW_HEIGHT*3/4}); // 底部居中
-            }
 
             if (property) {
-                property->AddProperty(PropertyType::Health, 100.0f);
-                property->AddProperty(PropertyType::Energy, 50.0f);
-                property->AddProperty(PropertyType::Attack, 10.0f);
-                property->AddProperty(PropertyType::Defense, 5.0f);
-                property->AddProperty(PropertyType::Speed, 300.0f);
+                // 玩家数值集中配置（ConfigManager 单例）
+                const auto& playerCfg = ConfigManager::GetInstance().GetConfig().player;
+                property->AddProperty(PropertyType::Health, playerCfg.maxHealth);
+                property->AddProperty(PropertyType::Energy, playerCfg.maxEnergy);
+                property->AddProperty(PropertyType::Attack, playerCfg.attack);
+                property->AddProperty(PropertyType::Defense, playerCfg.defense);
+                property->AddProperty(PropertyType::Speed, playerCfg.moveSpeed);
             }
             
             if (playerShip) {
                 playerShip->shipType = PlayerShipComponent::ShipType::Fortress;
-                playerShip->moveSpeed = 300.0f;
+                playerShip->moveSpeed = ConfigManager::GetInstance().GetConfig().player.moveSpeed;
                 playerShip->onPlayerDeath = [this]() {
                     OnPlayerDeath();
                 };
             }
-            
-            if (health) {
-                health->AddProperty(PropertyType::Health, 100.0f);
-            }
-            
+
             if (weapon && playerShip) {
+                const auto& weaponCfg = ConfigManager::GetInstance().GetConfig().weapon;
                 weapon->weaponType = WeaponComponent::WeaponType::BasicLaser;
                 weapon->fireMode = WeaponComponent::FireMode::Octo;
-                weapon->damage = 30.0f;
-                weapon->fireRate = 3.0f;
-                weapon->bulletSpeed = 500.0f;
+                weapon->damage = weaponCfg.damage;
+                weapon->fireRate = weaponCfg.fireRate;
+                weapon->bulletSpeed = weaponCfg.bulletSpeed;
                 weapon->friendly = true;
-                playerShip->AddWeapon(weapon);
             }
             
             if (exp) {
@@ -340,15 +301,11 @@ public:
         auto& viewManager = ViewManager::GetInstance();
 
         // 使用新的注册方法为场景注册视图
-        backgroundView = viewManager.RegisterViewForScene<BackgroundView>(GetName(), ViewManager::ViewLayer::Background);
-        gameView = viewManager.RegisterViewForScene<GameView>(GetName(), ViewManager::ViewLayer::Game, GetMainCamera().GetComponent<CameraComponent>());
-        healthBarView = viewManager.RegisterViewForScene<HealthBarView>(GetName(), ViewManager::ViewLayer::Game);
-        hudView = viewManager.RegisterViewForScene<HUDView>(GetName(), ViewManager::ViewLayer::UI);
-        pauseView = viewManager.RegisterViewForScene<PauseView>(GetName(), ViewManager::ViewLayer::Popup);
-        gameOverView = viewManager.RegisterViewForScene<GameOverView>(GetName(), ViewManager::ViewLayer::Popup);
-        effectView = viewManager.RegisterViewForScene<EffectView>(GetName(), ViewManager::ViewLayer::Effect);
-        upgradeView = viewManager.RegisterViewForScene<UpgradeView>(GetName(), ViewManager::ViewLayer::Popup);
-        gameEndView = viewManager.RegisterViewForScene<GameEndView>(GetName(), ViewManager::ViewLayer::Popup);
+        hudView = viewManager.RegisterView<HUDView>(ViewManager::ViewLayer::UI);
+        pauseView = viewManager.RegisterView<PauseView>(ViewManager::ViewLayer::Popup);
+        gameOverView = viewManager.RegisterView<GameOverView>(ViewManager::ViewLayer::Popup);
+        upgradeView = viewManager.RegisterView<UpgradeView>(ViewManager::ViewLayer::Popup);
+        gameEndView = viewManager.RegisterView<GameEndView>(ViewManager::ViewLayer::Popup);
 
         // 设置升级视图回调
         if (upgradeView) {
@@ -360,17 +317,9 @@ public:
         viewManager.Resize();
     }
     
-    void SetupUICallbacks() {
-        // 设置UI事件回调
-        LOG_INFO("设置UI事件回调...");
-        
-        //if (uiSystem) {
-            // 这里可以设置UI系统的回调函数
-            // 例如：按钮点击、菜单选择等
-        //}
-    }
-    
     void OnPlayerLevelUp(int level) {
+        // 游戏已结束/通关时不再弹升级（与 GameClear/GameOver 同时触发时结束优先）
+        if (gameState && (gameState->isGameOver || gameState->isGameClear)) return;
         // 显示升级选项
         if (upgradeSystem && upgradeView) {
             // 从UpgradeSystem获取升级选项
@@ -382,11 +331,10 @@ public:
             // 设置升级选项
             upgradeView->SetUpgradeOptions(options);
             
-            // 显示升级视图
-            upgradeView->SetVisible(true);
-            
-            // 触发升级选择
+            // 触发升级选择（进入升级状态，暂停游戏）
             showUpgradeSelection = true;
+            uiState.TransitionTo(static_cast<int>(GameUIState::Upgrade));
+            ApplyVisibleSet();
             
             // 暂停游戏
             if (gameManagerSystem) {
@@ -401,11 +349,6 @@ public:
             gameManagerSystem->GameOver();
         }
         
-        // 显示游戏结束界面
-        if (gameOverView) {
-            gameOverView->SetVisible(true);
-        }
-        
         // 保存进度
         SaveGameProgress();
     }
@@ -414,11 +357,17 @@ public:
         if (gameManagerSystem) {
             // 处理按键事件
             if (keyCode == VK_ESCAPE) {
-                // 切换暂停状态
-                if (gameManagerSystem->IsPaused()) {
-                    gameManagerSystem->Resume();
-                } else {
-                    gameManagerSystem->Pause();
+                // 切换暂停状态：仅允许 Playing/Paused 之间切换；
+                // 升级弹窗/游戏结束/通关等覆盖层状态下忽略 ESC，
+                // 避免非法状态迁移把结束界面误关（如 GameClear 无 →Paused 迁移，却可 →Playing）
+                auto state = uiState.GetState();
+                if (state == static_cast<int>(GameUIState::Playing) ||
+                    state == static_cast<int>(GameUIState::Paused)) {
+                    if (gameManagerSystem->IsPaused()) {
+                        gameManagerSystem->Resume();
+                    } else {
+                        gameManagerSystem->Pause();
+                    }
                 }
             } else if (keyCode == 'T') {
                 // 重新开始游戏
@@ -431,55 +380,61 @@ public:
         }
     }
 
-    void OnGamePauseEvent(bool isPaused)
-    {
-        if (isPaused) {
-            if(showUpgradeSelection)
-            {
-            }
-            if (pauseView) {
-                pauseView->SetVisible(true);
-            }
-        } else {
-            if (pauseView) {
-                pauseView->SetVisible(false);
-            }
-        }
-    }
-
     void OnGameOverEvent(int finalScore)
     {
+        // 取消待选升级（升级与死亡同时触发时结束优先，避免升级弹窗盖住结束界面）
+        showUpgradeSelection = false;
         if(gameOverView)
         {
             gameOverView->SetScore(finalScore);
-            gameOverView->SetVisible(true);
         }
+        uiState.TransitionTo(static_cast<int>(GameUIState::GameOver));
+        ApplyVisibleSet();
     }
 
     void OnGameClearEvent(int level)
     {
+        // 取消待选升级（升级与通关同时触发时通关优先）
+        showUpgradeSelection = false;
         if (gameState && gameEndView) {
             gameEndView->SetLevel(level);
             gameEndView->SetScore(gameState->score);
-            gameEndView->SetVisible(true);
         }
+        uiState.TransitionTo(static_cast<int>(GameUIState::GameClear));
+        ApplyVisibleSet();
     }
     
+    // 应用状态机可见集：按视图名设置可见性
+    void ApplyVisibleSet() {
+        auto visible = uiState.ComputeVisibleSet();
+        auto isVisible = [&visible](const std::string& name) {
+            return std::find(visible.begin(), visible.end(), name) != visible.end();
+        };
+        if (hudView) hudView->SetVisible(isVisible("HUD"));
+        if (pauseView) pauseView->SetVisible(isVisible("Pause"));
+        if (upgradeView) upgradeView->SetVisible(isVisible("Upgrade"));
+        if (gameOverView) gameOverView->SetVisible(isVisible("GameOver"));
+        if (gameEndView) gameEndView->SetVisible(isVisible("GameEnd"));
+    }
+
     void SelectUpgrade(int index) {
+        // 游戏已结束/通关时放弃升级恢复（结束状态优先，不回到 Playing）
+        if (gameState && (gameState->isGameOver || gameState->isGameClear)) {
+            showUpgradeSelection = false;
+            return;
+        }
+
         // 应用选择的升级
         if (upgradeSystem && player && index >= 0 && index < upgradeOptions.size()) {
             const auto& option = upgradeOptions[index];
             upgradeSystem->ApplyUpgrade(&player, option);
         }
-        
-        // 隐藏升级视图
-        if (upgradeView) {
-            upgradeView->SetVisible(false);
-        }
-        
+
         showUpgradeSelection = false;
-        
-        // 恢复游戏
+
+        // 恢复游戏（返回游戏状态）
+        uiState.TransitionTo(static_cast<int>(GameUIState::Playing));
+        ApplyVisibleSet();
         if (gameManagerSystem) {
             gameManagerSystem->Resume();
         }
@@ -488,44 +443,12 @@ public:
     void SaveGameProgress() {
         if (!gameState) return;
         
-        LOG_INFO("保存游戏进度...");
+        LogInfo("保存游戏进度...");
         
         // 保存最高分数
         // 保存解锁内容
         // 保存到文件
         // 这里可以实现具体的保存逻辑，例如写入JSON文件
-    }
-    
-    // 生成升级选项
-    std::vector<UpgradeOption> GenerateUpgradeOptions() {
-        std::vector<UpgradeOption> options;
-        
-        // 生成一些升级选项
-        UpgradeOption option1;
-        option1.type = UpgradeType::WeaponDamage;
-        option1.name = L"伤害提升";
-        option1.description = L"提升20%的武器伤害";
-        option1.value = 0.2f;
-        options.push_back(option1);
-        
-        UpgradeOption option2;
-        option2.type = UpgradeType::HealthIncrease;
-        option2.name = L"生命提升";
-        option2.description = L"生命值上限增加25%";
-        option2.value = 0.25f;
-        options.push_back(option2);
-        
-        UpgradeOption option3;
-        option3.type = UpgradeType::MovementSpeed;
-        option3.name = L"疾风奔驰";
-        option3.description = L"移动速度提升15%";
-        option3.value = 0.15f;
-        options.push_back(option3);
-        
-        // 保存生成的选项
-        upgradeOptions = options;
-        
-        return options;
     }
     
     void RestartGame() {
@@ -546,21 +469,23 @@ private:
     
     // 玩家
     GameObject player;
-    std::shared_ptr<PropertyComponent> health;
-    
+
     // 升级选择
     bool showUpgradeSelection = false;
-    
-    // 视图
-    std::shared_ptr<BackgroundView> backgroundView;
+
+    // UI 状态机（离散状态驱动视图可见性）
+    UIStateMachine uiState;
+
+    // 事件订阅已注册（单次订阅常驻，防止场景重建后重复订阅）
+    bool eventSubscribed = false;
+
+    // 视图（游戏渲染通道之外：HUD 与弹窗）
     std::shared_ptr<PauseView> pauseView;
-    std::shared_ptr<GameView> gameView;
     std::shared_ptr<GameOverView> gameOverView;
-    std::shared_ptr<HealthBarView> healthBarView;
     std::shared_ptr<HUDView> hudView;
-    std::shared_ptr<EffectView> effectView;
     std::shared_ptr<UpgradeView> upgradeView;
     std::shared_ptr<GameEndView> gameEndView;
+
     
     // 升级选项
     std::vector<UpgradeOption> upgradeOptions;

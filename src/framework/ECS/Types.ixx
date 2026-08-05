@@ -21,4 +21,8 @@ export constexpr ComponentTypeID MAX_COMPONENTS = 64;
 export constexpr EntityID MAX_ENTITIES = 100000;
 export constexpr EventTypeID MAX_EVENTS = 512;
 
+// Coordinator 单例存活标志（static 析构顺序中 Coordinator 可能先于持有组件的对象析构；
+// 组件/系统的析构函数在访问 ECS 前应检查此标志，避免访问已销毁的成员）
+export inline bool g_ecsCoordinatorAlive = true;
+
 }

@@ -1,0 +1,126 @@
+{
+  "GameScene": {
+    "player": {
+      "prefab": "Player_Fortress"
+    },
+    "spawn": {
+      "weights": {
+        "Scout": 40,
+        "Interceptor": 25,
+        "Turret": 15,
+        "Carrier": 10,
+        "Jammer": 10
+      },
+      "spawnInterval": 8.0,
+      "boss": {
+        "prefab": "Boss_Level1",
+        "interval": 14.0
+      },
+      "levels": [
+        {
+          "waves": [
+            {
+              "delay": 0.3,
+              "enemies": {
+                "Scout": 3,
+                "Interceptor": 2
+              }
+            },
+            {
+              "delay": 0.25,
+              "enemies": {
+                "Scout": 4,
+                "Interceptor": 3,
+                "Turret": 1
+              }
+            },
+            {
+              "delay": 0.2,
+              "enemies": {
+                "Scout": 5,
+                "Interceptor": 3,
+                "Turret": 2
+              },
+              "boss": 1
+            }
+          ],
+          "boss": {
+            "behavior": "moveSpeed:100.0;attackRate:1.0;health:5.0;damage:1.5;phases:Phase1,Phase2;abilities:SpecialAttack,DoubleAttack;"
+          }
+        },
+        {
+          "waves": [
+            {
+              "delay": 0.25,
+              "enemies": {
+                "Scout": 4,
+                "Interceptor": 3,
+                "Turret": 1
+              }
+            },
+            {
+              "delay": 0.2,
+              "enemies": {
+                "Scout": 5,
+                "Interceptor": 4,
+                "Turret": 2,
+                "Carrier": 1
+              }
+            },
+            {
+              "delay": 0.15,
+              "enemies": {
+                "Scout": 6,
+                "Interceptor": 5,
+                "Turret": 2,
+                "Carrier": 2
+              },
+              "elite": true,
+              "boss": 1
+            }
+          ],
+          "boss": {
+            "behavior": "moveSpeed:120.0;attackRate:1.2;health:8.0;damage:2.0;phases:Phase1,Phase2,Phase3;abilities:SpecialAttack,DoubleAttack,RapidFire;"
+          }
+        },
+        {
+          "waves": [
+            {
+              "delay": 0.2,
+              "enemies": {
+                "Scout": 5,
+                "Interceptor": 4,
+                "Turret": 2,
+                "Carrier": 1
+              }
+            },
+            {
+              "delay": 0.15,
+              "enemies": {
+                "Scout": 6,
+                "Interceptor": 6,
+                "Turret": 3,
+                "Carrier": 2,
+                "Jammer": 1
+              }
+            },
+            {
+              "delay": 0.1,
+              "enemies": {
+                "Scout": 7,
+                "Interceptor": 7,
+                "Turret": 3,
+                "Carrier": 2,
+                "Jammer": 1
+              },
+              "boss": 2
+            }
+          ],
+          "boss": {
+            "behavior": "moveSpeed:140.0;attackRate:1.5;health:12.0;damage:2.5;phases:Phase1,Phase2,Phase3;abilities:SpecialAttack,DoubleAttack,RapidFire,UltimateAttack;"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Enemy_Elite",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "EliteEnemy",
+      "color": "255,100,0",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 48,
+      "sizeHeight": 48
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 200,
+        "max": 200,
+        "baseValue": 200,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "SpreadLaser",
+      "damage": 15,
+      "fireRate": 1.5,
+      "friendly": false,
+      "ammo": -1
+    },
+    {
+      "type": "EnemyScript",
+      "enemyType": "Destroyer",
+      "score": 100,
+      "exp": 5,
+      "moveSpeed": 150,
+      "sightRange": 300
+    }
+  ]
+}

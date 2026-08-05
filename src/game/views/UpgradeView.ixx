@@ -1,11 +1,12 @@
 export module StarSurvivor.Game.Views.UpgradeView;
+import GameFramework.UI.HUDState;
 
 import Framework;
-import StarSurvivor.Components.CameraComponent;
+import GameFramework.Components.CameraComponent;
 import StarSurvivor.Systems.RenderSystem;
 import StarSurvivor.Systems.UpgradeTypes;
-import StarSurvivor.Game.Views.BaseView;
-import StarSurvivor.Game.Views.ButtonView;
+import GameFramework.UI.Views.BaseView;
+import GameFramework.UI.Views.ButtonView;
 
 import std;
 
@@ -22,7 +23,7 @@ public:
     }
     
     // 渲染视图
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
         if (!context) return;
         
         float windowWidth = GetSize().width;
@@ -36,16 +37,11 @@ public:
         context->DrawText(L"Choose an upgrade:", PointF(windowWidth/2-130, windowHeight/2-130), ColorF::FromRGB(255, 255, 255), 20.0f);
         
         // 渲染子视图（升级选项按钮）
-        BaseView::Render(context, coordinator);
+        BaseView::Render(context, coordinator, hudState);
     }
     
     // 更新视图
     virtual void Update(float deltaTime) {}
-    
-    // 显示视图
-    virtual void Show(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) {
-        Render(context, coordinator);
-    }
     
     // 隐藏视图
     virtual void Hide() {

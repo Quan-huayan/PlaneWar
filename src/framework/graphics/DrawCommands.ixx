@@ -1,14 +1,20 @@
 module;
 
-#include "depend.h"
 
 export module Framework.DrawCommands;
+import Framework.Platform;
 
 import std;
 
 import Utils;
 
 using namespace Microsoft::WRL;
+
+// 获取缓存的中文文本格式（Microsoft YaHei / zh-cn，按字号缓存，避免每帧创建）
+export ComPtr<IDWriteTextFormat> GetTextFormat(float fontSize);
+
+// 设置默认文本字体（全局生效；变更会清空字号缓存，缺省 Microsoft YaHei / zh-cn）
+export void SetDefaultTextFont(const std::wstring& familyName, const std::wstring& localeName);
 
 // Draw command module: exported declarations and implementations.
 export

@@ -1,0 +1,30 @@
+{
+  "name": "Pickup_Shield",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "ShieldPickup",
+      "color": "0,0,255",
+      "width": 16,
+      "height": 16
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Pickup",
+      "pickupType": "Shield",
+      "value": 0,
+      "lifetime": 10,
+      "homing": false
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 16,
+      "sizeHeight": 16
+    }
+  ]
+}

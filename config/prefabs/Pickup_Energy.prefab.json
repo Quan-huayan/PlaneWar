@@ -1,0 +1,30 @@
+{
+  "name": "Pickup_Energy",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "EnergyPickup",
+      "color": "255,255,0",
+      "width": 16,
+      "height": 16
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Pickup",
+      "pickupType": "Energy",
+      "value": 0,
+      "lifetime": 10,
+      "homing": false
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 16,
+      "sizeHeight": 16
+    }
+  ]
+}

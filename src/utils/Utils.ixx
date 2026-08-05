@@ -2,22 +2,21 @@
 
 module;
 
-#include "depend.h"
-#include "macros.h"
 
 export module Utils;
+import Framework.Platform;
 
 import std;
 
 // Basic types
-using int8 = int8_t;
-using int16 = int16_t;
-using int32 = int32_t;
-using int64 = int64_t;
-using uint8 = uint8_t;
-using uint16 = uint16_t;
-using uint32 = uint32_t;
-using uint64 = uint64_t;
+using int8 = std::int8_t;
+using int16 = std::int16_t;
+using int32 = std::int32_t;
+using int64 = std::int64_t;
+using uint8 = std::uint8_t;
+using uint16 = std::uint16_t;
+using uint32 = std::uint32_t;
+using uint64 = std::uint64_t;
 using float32 = float;
 using float64 = double;
 
@@ -32,6 +31,59 @@ template<typename T, typename... Args>
 Ref<T> CreateRef(Args&&... args) {
     return std::make_shared<T>(std::forward<Args>(args)...);
 }
+
+// 编译期字符串 hash（FNV-1a）：资产 ID / 字符串键的数值化
+export constexpr uint64_t HashFnv1a(const char* str, uint64_t seed = 14695981039346656037ULL) {
+    uint64_t hash = seed;
+    while (*str) {
+        hash ^= static_cast<unsigned char>(*str++);
+        hash *= 1099511628211ULL;
+    }
+    return hash;
+}
+
+// 资产 ID（hash 化字符串，编译期常量；路径经清单文件运行时解析）
+export using AssetId = std::uint64_t;
+
+// 非拥有观察指针（仿 std::observer_ptr P0310；标准库尚未提供，项目自实现最小版）
+// 语义：只观察、不拥有、可为空；替代裸 T* 的观察成员/返回
+export template<typename T>
+class observer_ptr {
+public:
+    using element_type = T;
+    using pointer = T*;
+
+    constexpr observer_ptr() noexcept = default;
+    constexpr observer_ptr(std::nullptr_t) noexcept {}
+    constexpr explicit observer_ptr(pointer p) noexcept : ptr_(p) {}
+    template<typename U>
+    constexpr observer_ptr(observer_ptr<U> other) noexcept : ptr_(other.get()) {}
+    template<typename U>
+    constexpr observer_ptr(const std::shared_ptr<U>& p) noexcept : ptr_(p.get()) {}
+    template<typename U>
+    constexpr observer_ptr(const std::unique_ptr<U>& p) noexcept : ptr_(p.get()) {}
+
+    constexpr pointer get() const noexcept { return ptr_; }
+    constexpr element_type& operator*() const { return *ptr_; }
+    constexpr pointer operator->() const noexcept { return ptr_; }
+    constexpr explicit operator bool() const noexcept { return ptr_ != nullptr; }
+    constexpr void reset(pointer p = nullptr) noexcept { ptr_ = p; }
+    constexpr void swap(observer_ptr& other) noexcept { std::swap(ptr_, other.ptr_); }
+
+    // 从 shared_ptr/unique_ptr 隐式获得观察
+    template<typename U>
+    constexpr observer_ptr& operator=(const std::shared_ptr<U>& p) noexcept { ptr_ = p.get(); return *this; }
+
+private:
+    pointer ptr_ = nullptr;
+};
+
+export template<typename T, typename U>
+constexpr bool operator==(observer_ptr<T> a, observer_ptr<U> b) noexcept { return a.get() == b.get(); }
+export template<typename T>
+constexpr bool operator==(observer_ptr<T> a, std::nullptr_t) noexcept { return a.get() == nullptr; }
+export template<typename T>
+constexpr bool operator!=(observer_ptr<T> a, std::nullptr_t) noexcept { return a.get() != nullptr; }
 
 // Math types
 export struct Vector2 {
@@ -75,8 +127,8 @@ export struct ColorF {
     ColorF(float red, float green, float blue, float alpha = 1.0f)
         : r(red), g(green), b(blue), a(alpha) {}
     
-    D2D1::ColorF ToD2DColor() const {
-        return D2D1::ColorF(r, g, b, a);
+    auto ToD2DColor() const {
+        return D2DColorF(r, g, b, a);
     }
     
     static ColorF FromRGB(uint8_t red, uint8_t green, uint8_t blue, float alpha = 1.0f) {
@@ -109,14 +161,14 @@ export struct ColorF {
     std::string ToHex(bool includeAlpha = false) const {
         char buffer[10];
         if (includeAlpha) {
-            snprintf(buffer, sizeof(buffer), "#%02X%02X%02X%02X",
+            std::snprintf(buffer, sizeof(buffer), "#%02X%02X%02X%02X",
                 static_cast<int>(r * 255),
                 static_cast<int>(g * 255),
                 static_cast<int>(b * 255),
                 static_cast<int>(a * 255)
             );
         } else {
-            snprintf(buffer, sizeof(buffer), "#%02X%02X%02X",
+            std::snprintf(buffer, sizeof(buffer), "#%02X%02X%02X",
                 static_cast<int>(r * 255),
                 static_cast<int>(g * 255),
                 static_cast<int>(b * 255)
@@ -176,7 +228,7 @@ export struct RectF {
     float Width() const { return right - left; }
     float Height() const { return bottom - top; }
     bool Contains(float x, float y) const {return x > left && x < right && y > top && y < bottom;}
-    operator D2D1_RECT_F() const { return D2D1::RectF(left,top,right,bottom);}
+    operator D2D1_RECT_F() const { return D2DRectF(left,top,right,bottom);}
 };
 
 // 大小结构
@@ -194,6 +246,6 @@ export struct SimpleTransform {
     SimpleTransform(float sx,float sy,float r,PointF pos) :scaleX(sx),scaleY(sy),rotation(r),position(pos) {}
     D2D1_MATRIX_3X2_F ToD2DTransform()
     {
-        return D2D1::Matrix3x2F::Scale(scaleX,scaleY) * D2D1::Matrix3x2F::Rotation(rotation) * D2D1::Matrix3x2F::Translation(position.x,position.y);
+        return Matrix3x2F::Scale(scaleX,scaleY) * Matrix3x2F::Rotation(rotation) * Matrix3x2F::Translation(position.x,position.y);
     }
 };

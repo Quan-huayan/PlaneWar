@@ -208,7 +208,7 @@ public:
             message_ << value;
             return *this;
         }
-        
+
     private:
         Logger& logger_;
         LogLevel level_;
@@ -216,7 +216,7 @@ public:
         int line_;
         std::stringstream message_;
     };
-    
+
 private:
     Logger() = default;
     ~Logger();
@@ -237,3 +237,33 @@ private:
     LogLevel minLevel_ = LogLevel::Info;
     bool initialized_ = false;
 };
+
+// ===== 便捷日志函数（替代 macros.h 的 LOG_* 宏，调用点自动携带 source_location） =====
+export inline void LogTrace(const std::string& message, std::source_location loc = std::source_location::current()) {
+    Logger::GetInstance().Trace(message, loc.file_name(), loc.line());
+}
+export inline void LogDebug(const std::string& message, std::source_location loc = std::source_location::current()) {
+    Logger::GetInstance().Debug(message, loc.file_name(), loc.line());
+}
+export inline void LogInfo(const std::string& message, std::source_location loc = std::source_location::current()) {
+    Logger::GetInstance().Info(message, loc.file_name(), loc.line());
+}
+export inline void LogWarning(const std::string& message, std::source_location loc = std::source_location::current()) {
+    Logger::GetInstance().Warning(message, loc.file_name(), loc.line());
+}
+export inline void LogError(const std::string& message, std::source_location loc = std::source_location::current()) {
+    Logger::GetInstance().Error(message, loc.file_name(), loc.line());
+}
+export inline void LogFatal(const std::string& message, std::source_location loc = std::source_location::current()) {
+    Logger::GetInstance().Fatal(message, loc.file_name(), loc.line());
+}
+// printf 风格格式化变体（MSVC 不支持变参包后接默认参数，无法捕获调用点 source_location）
+export template<typename... Args>
+inline void LogInfoFormat(const char* format, Args&&... args) {
+    Logger::GetInstance().InfoFormat("", 0, format, std::forward<Args>(args)...);
+}
+
+export template<typename... Args>
+inline void LogErrorFormat(const char* format, Args&&... args) {
+    Logger::GetInstance().ErrorFormat("", 0, format, std::forward<Args>(args)...);
+}

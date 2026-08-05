@@ -1,15 +1,15 @@
 module;
 
-#include "depend.h"
-#include "macros.h"
 
 export module Framework.Graphics;
+import Framework.Platform;
 
 import std;
 
 import Utils;
 import Logger;
 import Framework.DrawCommands;
+import Framework.PostProcessPass;
 
 export using ListID = std::uint32_t;
 
@@ -33,6 +33,8 @@ public:
 
     #undef DrawText //DrawText has defined in windows.h
     void DrawText(const std::wstring& text, const PointF& position, const ColorF& color, float fontSize = 16.0f);
+    // 文本宽度度量（用与绘制相同的缓存格式，供居中/布局使用）
+    float MeasureText(const std::wstring& text, float fontSize = 16.0f) const;
 
     void DrawBitmap(ID2D1Bitmap* bitmap, const RectF& destRect, float opacity = 1.0f);
     void DrawBitmap(ID2D1Bitmap* bitmap, const RectF& destRect, const RectF& sourceRect, float opacity = 1.0f);
@@ -58,47 +60,64 @@ public:
     
     // 获取上下文
     ID2D1DeviceContext* GetD2DContext() { return d2dContext.Get(); }
-    
+    // 逻辑尺寸（DIP = 物理像素 / dpiScale）；内部 width/height 为物理像素（交换链）
+    UINT GetWidth() const { return static_cast<UINT>(width / dpiScale); }
+    UINT GetHeight() const { return static_cast<UINT>(height / dpiScale); }
+
     // 垂直同步设置
     void SetVSync(bool enabled);
     bool GetVSync() const { return vsyncEnabled; }
-    
+
+    // 后处理效果（默认 None：D2D 直接绘制到后备缓冲，零开销）
+    void SetPostProcessEffect(PostProcessEffect effect);
+    PostProcessEffect GetPostProcessEffect() const { return m_postProcess.GetEffect(); }
+
+    // DPI 缩放系数（物理像素 / 逻辑像素；由 GraphicsWindow 在窗口创建后设置）
+    void UpdateDpiScale(float scale);
+
 private:
     HWND hwnd;
     UINT width;
     UINT height;
+    float dpiScale = 1.0f;
     bool vsyncEnabled;
-    
+
+    // 后处理通道（离屏目标 + 全屏三角形着色器；默认关闭）
+    PostProcessPass m_postProcess;
+    ComPtr<ID3D11RenderTargetView> m_backBufferRTV;
+    std::chrono::steady_clock::time_point m_frameStart = std::chrono::steady_clock::now();
+    float m_frameTime = 0.0f;
+
     // WinRT Composition 对象
-    Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositor> compositor;
-    Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositionTarget> target;
-    Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ICompositorInterop> compositorInterop;
-    Microsoft::WRL::ComPtr<ABI::Windows::UI::Composition::ISpriteVisual> rootVisual;
-    
+    ComPtr<ICompositor> compositor;
+    ComPtr<ICompositionTarget> target;
+    ComPtr<ICompositorInterop> compositorInterop;
+    ComPtr<ISpriteVisual> rootVisual;
+
     // D3D11 设备和交换链
-    Microsoft::WRL::ComPtr<ID3D11Device> d3d11Device;
-    Microsoft::WRL::ComPtr<ID3D11DeviceContext> d3d11DeviceContext;
-    Microsoft::WRL::ComPtr<IDXGISwapChain> dxgiSwapChain;
-    Microsoft::WRL::ComPtr<IDXGISwapChain1> dxgiSwapChain1;
+    ComPtr<ID3D11Device> d3d11Device;
+    ComPtr<ID3D11DeviceContext> d3d11DeviceContext;
+    ComPtr<IDXGISwapChain> dxgiSwapChain;
+    ComPtr<IDXGISwapChain1> dxgiSwapChain1;
 
     // D2D 对象
-    Microsoft::WRL::ComPtr<ID2D1Factory2> d2dFactory;
-    Microsoft::WRL::ComPtr<ID2D1Device> d2dDevice;
-    Microsoft::WRL::ComPtr<ID2D1DeviceContext> d2dContext;
-    Microsoft::WRL::ComPtr<ID2D1Bitmap1> backBufferBitmap;
+    ComPtr<ID2D1Factory2> d2dFactory;
+    ComPtr<ID2D1Device> d2dDevice;
+    ComPtr<ID2D1DeviceContext> d2dContext;
+    ComPtr<ID2D1Bitmap1> backBufferBitmap;
     
     // DWrite 对象
-    Microsoft::WRL::ComPtr<IDWriteFactory> dwriteFactory;
-    Microsoft::WRL::ComPtr<IDWriteTextFormat> defaultTextFormat;
+    ComPtr<IDWriteFactory> dwriteFactory;
+    ComPtr<IDWriteTextFormat> defaultTextFormat;
     
     // 绘制命令列表
     std::vector<std::unique_ptr<DrawCommand>> drawCommands;
-    Microsoft::WRL::ComPtr<ID2D1CommandList> commandList;
+    ComPtr<ID2D1CommandList> commandList;
 
-    std::unordered_map<ListID, Microsoft::WRL::ComPtr<ID2D1CommandList>> commandListMap;
+    std::unordered_map<ListID, ComPtr<ID2D1CommandList>> commandListMap;
     
     // 变换栈
-    std::vector<D2D1::Matrix3x2F> transformStack;
+    std::vector<Matrix3x2F> transformStack;
     
     bool InitializeCOM();
     bool InitializeComposition(HWND hwnd);
@@ -107,7 +126,7 @@ private:
     bool InitializeDWrite();
     bool CreateSwapChain();
     
-    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> CreateBrush(const ColorF& color);
+    ComPtr<ID2D1SolidColorBrush> CreateBrush(const ColorF& color);
 };
 
 // 几何形状基类
@@ -125,7 +144,7 @@ public:
     
     void Draw(WinRTGraphicsContext* context, const ColorF& color, float strokeWidth = 1.0f) override {
         if (!context) {
-            LOG_ERROR("空图形上下文");
+            LogError("空图形上下文");
             return;
         }
         context->DrawRectangle(rect, color, strokeWidth);
@@ -133,7 +152,7 @@ public:
     
     void Fill(WinRTGraphicsContext* context, const ColorF& color) override {
         if (!context) {
-            LOG_ERROR("空图形上下文");
+            LogError("空图形上下文");
             return;
         }
         context->FillRectangle(rect, color);
@@ -153,7 +172,7 @@ public:
     
     void Draw(WinRTGraphicsContext* context, const ColorF& color, float strokeWidth = 1.0f) override {
         if (!context) {
-            LOG_ERROR("空图形上下文");
+            LogError("空图形上下文");
             return;
         }
         context->DrawCircle(center, radius, color, strokeWidth);
@@ -161,7 +180,7 @@ public:
     
     void Fill(WinRTGraphicsContext* context, const ColorF& color) override {
         if (!context) {
-            LOG_ERROR("空图形上下文");
+            LogError("空图形上下文");
             return;
         }
         context->FillCircle(center, radius, color);
@@ -184,7 +203,7 @@ public:
     
     void Draw(WinRTGraphicsContext* context, const ColorF& color, float strokeWidth = 1.0f) override {
         if (!context) {
-            LOG_ERROR("空图形上下文");
+            LogError("空图形上下文");
             return;
         }
         context->DrawLine(start, end, color, strokeWidth);
@@ -234,18 +253,28 @@ public:
     // 获取图形上下文
     WinRTGraphicsContext* GetGraphicsContext() { return &graphicsContext; }
 
+    // DPI 缩放系数（GetDpiForWindow(hwnd)/96；窗口创建后有效）
+    float GetDpiScale() const { return dpiScale; }
+
+    // 无边框全屏切换（WS_POPUP + 目标监视器矩形；退出恢复窗口模式）
+    bool SetFullscreen(bool fullscreen);
+    bool IsFullscreen() const { return isFullscreen; }
+
     // 注册计时器
     void SetTimer(UINT interval, TIMERPROC callback) {
         ::SetTimer(hwnd, 1, interval, callback);
     }
-    
+
 protected:
     HWND hwnd;
     HINSTANCE hInstance;
     WinRTGraphicsContext graphicsContext;
+    float dpiScale = 1.0f;
+    bool isFullscreen = false;
+    RECT windowedRect{};
     
 private:
-    static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+    static LRESULT __stdcall WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam);
     
     bool isInitialized;
@@ -274,7 +303,7 @@ private:
 
 namespace __transform_temp
 {
-    D2D1_MATRIX_3X2_F originalTransform = D2D1::Matrix3x2F::Identity();
+    D2D1_MATRIX_3X2_F originalTransform = Matrix3x2F::Identity();
 }
 
 class DrawListCommand : public DrawCommand {

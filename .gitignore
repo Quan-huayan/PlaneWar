@@ -2,3 +2,8 @@ bin
 build
 temp
 .doc
+out
+
+## Configuration
+.vscode
+CMakePresets.json

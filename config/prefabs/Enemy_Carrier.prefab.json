@@ -1,0 +1,48 @@
+{
+  "name": "Enemy_Carrier",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "CarrierEnemy",
+      "color": "100,100,255",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 32,
+      "sizeHeight": 32
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 150,
+        "max": 150,
+        "baseValue": 150,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "BasicLaser",
+      "damage": 6.0,
+      "fireRate": 0.5,
+      "friendly": false,
+      "ammo": -1
+    },
+    {
+      "type": "EnemyScript",
+      "enemyType": "Carrier",
+      "score": 75,
+      "exp": 5,
+      "moveSpeed": 100,
+      "sightRange": 300
+    }
+  ]
+}

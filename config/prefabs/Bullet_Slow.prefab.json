@@ -1,0 +1,30 @@
+{
+  "name": "Bullet_Slow",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "SlowBullet",
+      "color": "0,255,255",
+      "width": 10,
+      "height": 10
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Bullet",
+      "bulletType": "Slow",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 2.0,
+      "speed": 800
+    },
+    {
+      "type": "Collision",
+      "shape": "Circle",
+      "radius": 5
+    }
+  ]
+}

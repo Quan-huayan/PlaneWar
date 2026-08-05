@@ -1,0 +1,31 @@
+{
+  "name": "Bullet_Missile",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "Missile",
+      "color": "255,80,80",
+      "width": 8,
+      "height": 25
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Missile",
+      "bulletType": "Normal",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 2.0,
+      "speed": 600
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 8,
+      "sizeHeight": 25
+    }
+  ]
+}

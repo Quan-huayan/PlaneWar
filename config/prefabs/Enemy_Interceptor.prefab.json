@@ -1,0 +1,48 @@
+{
+  "name": "Enemy_Interceptor",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "InterceptorEnemy",
+      "color": "200,100,100",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 32,
+      "sizeHeight": 32
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 50,
+        "max": 50,
+        "baseValue": 50,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "BasicLaser",
+      "damage": 4.0,
+      "fireRate": 1.5,
+      "friendly": false,
+      "ammo": -1
+    },
+    {
+      "type": "EnemyScript",
+      "enemyType": "Interceptor",
+      "score": 15,
+      "exp": 5,
+      "moveSpeed": 250,
+      "sightRange": 300
+    }
+  ]
+}

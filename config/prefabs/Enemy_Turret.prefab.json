@@ -1,0 +1,48 @@
+{
+  "name": "Enemy_Turret",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "TurretEnemy",
+      "color": "150,150,200",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.1
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 32,
+      "sizeHeight": 32
+    },
+    {
+      "type": "Property",
+      "Health": {
+        "current": 80,
+        "max": 80,
+        "baseValue": 80,
+        "bonusValue": 0
+      }
+    },
+    {
+      "type": "Weapon",
+      "weaponType": "BasicLaser",
+      "damage": 5.0,
+      "fireRate": 2.0,
+      "friendly": false,
+      "ammo": -1
+    },
+    {
+      "type": "EnemyScript",
+      "enemyType": "Turret",
+      "score": 20,
+      "exp": 5,
+      "moveSpeed": 100,
+      "sightRange": 300
+    }
+  ]
+}

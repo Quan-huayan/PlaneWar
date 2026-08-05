@@ -1,11 +1,13 @@
 // PauseView.ixx
 export module StarSurvivor.Game.Views.PauseView;
+import GameFramework.UI.HUDState;
 
 import Framework;
 import Utils;
-import StarSurvivor.Events;
-import StarSurvivor.Game.Views.BaseView;
-import StarSurvivor.Game.Views.ButtonView;
+import GameFramework.UI.UIEventBus;
+import StarSurvivor.Game.UIEvents;
+import GameFramework.UI.Views.BaseView;
+import GameFramework.UI.Views.ButtonView;
 
 
 // 暂停视图
@@ -16,7 +18,7 @@ public:
         CreateButtons();
     }
     
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
         if (!context) return;
         
         // 绘制半透明背景
@@ -33,7 +35,7 @@ public:
         // 渲染按钮
         for (auto& child : GetChildren()) {
             if (child->IsVisible()) {
-                child->Render(context, coordinator);
+                child->Render(context, coordinator, hudState);
             }
         }
     }
@@ -48,22 +50,19 @@ public:
     
 private:
     void CreateButtons() {
-        // 创建继续按钮
+        // 创建继续按钮（发 UI 事件，由 UISystem 桥接转发为游戏事件）
         continueButton = CreateButton(L"继续游戏", PointF(0, 0), SizeF(300.0f, 60.0f), []() {
-            // 触发继续游戏事件
-            ECS::GetCoordinator().GetEventManager().Emit<GamePauseEvent>(0, false);
+            UIEventBus::GetInstance().Emit(ResumeClickedEvent{});
         });
-        
+
         // 创建重新开始按钮
         restartButton = CreateButton(L"重新开始", PointF(0, 0), SizeF(300.0f, 60.0f), []() {
-            // 触发重新开始事件
-            ECS::GetCoordinator().GetEventManager().Emit<GameResetEvent>(0);
+            UIEventBus::GetInstance().Emit(RestartClickedEvent{});
         });
-        
+
         // 创建返回主菜单按钮
         menuButton = CreateButton(L"返回主菜单", PointF(0, 0), SizeF(300.0f, 60.0f), []() {
-            // 触发返回主菜单事件
-            ECS::GetCoordinator().GetEventManager().Emit<ReturnToMainMenuEvent>(0);
+            UIEventBus::GetInstance().Emit(MainMenuClickedEvent{});
         });
         
         // 添加按钮为子视图

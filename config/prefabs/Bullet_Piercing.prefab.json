@@ -1,0 +1,31 @@
+{
+  "name": "Bullet_Piercing",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "PiercingBullet",
+      "color": "255,200,80",
+      "width": 20,
+      "height": 5
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Bullet",
+      "bulletType": "Piercing",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 2.0,
+      "speed": 800
+    },
+    {
+      "type": "Collision",
+      "shape": "Rectangle",
+      "sizeWidth": 20,
+      "sizeHeight": 5
+    }
+  ]
+}

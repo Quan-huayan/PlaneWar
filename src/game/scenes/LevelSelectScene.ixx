@@ -1,20 +1,20 @@
 // LevelSelectScene.ixx
 module;
 
-#include "depend.h"
-#include "macros.h"
 
 export module StarSurvivor.Game.Scenes:LevelSelectScene;
+import Framework.Platform;
 
 import Logger;
 import Framework;
-import Framework.Scene;
+import GameFramework.Scene;
 import GameFramework;
 import StarSurvivor.Events;
 import StarSurvivor.Systems.StorySystem;
-import StarSurvivor.Components.GameStateComponent;
+import GameFramework.Components.GameStateComponent;
 import StarSurvivor.Game.Views;
-import StarSurvivor.Systems.InputSystem;
+import GameFramework.UI.UISystem;
+import StarSurvivor.Systems.GameRenderPass;
 import StarSurvivor.Systems.Story.StoryManager;
 
 // 选关场景类
@@ -23,7 +23,7 @@ public:
     LevelSelectScene() : Scene("LevelSelectScene") {}
     
     bool Initialize() override {
-        LOG_INFO("初始化选关场景...");
+        LogInfo("初始化选关场景...");
         
         // 加载游戏状态
         LoadGameState();
@@ -50,18 +50,25 @@ public:
         auto& viewManager = ViewManager::GetInstance();
         viewManager.Initialize();
         
-        // 使用新的注册方法为场景注册视图
-        backgroundView = viewManager.RegisterViewForScene<BackgroundView>(GetName(), ViewManager::ViewLayer::Background);
-        levelSelectView = viewManager.RegisterViewForScene<LevelSelectView>(GetName(), ViewManager::ViewLayer::UI);
+        // 背景由 GameRenderPass 渲染；此处只注册 UI 视图
+        levelSelectView = viewManager.RegisterView<LevelSelectView>(ViewManager::ViewLayer::UI);
 
         levelSelectView->SetLevelSelectCallback([this](int level) 
         { SelectLevel(level);}
         );
-        levelSelectView->SetBackCallback([this]() { GetGameFramework().GetSceneManager().SetActiveScene("StartScene"); });
+        levelSelectView->SetBackCallback([this]() { GetGameApplication().GetSceneManager().SetActiveScene("StartScene"); });
 
         viewManager.Resize();
     }
     
+    void RenderGame(WinRTGraphicsContext* context) override {
+        GameRenderPass::GetInstance().RenderBackground(context);
+    }
+
+    void RenderUI(WinRTGraphicsContext* context) override {
+        ECS::GetCoordinator().GetSystemManager().GetSystem<UISystem>()->Show(context);
+    }
+
     void Update(float deltaTime) override {
         // 选关场景更新逻辑：需要处理事件，但不进行游戏更新
         ECS::GetCoordinator().ProcessEvents();
@@ -69,21 +76,18 @@ public:
     
     void Destroy() override {
         // 清理选关场景资源
-        LOG_INFO("清理选关场景资源...");
+        LogInfo("清理选关场景资源...");
         
-        // 清理视图（只注销当前场景的视图）
+        // 清理视图（移除本场景独占视图；Background 为跨场景共享视图）
         auto& viewManager = ViewManager::GetInstance();
-        viewManager.UnregisterViewsForScene(GetName());
+        viewManager.RemoveViewByType<LevelSelectView>();
     }
     
     void OnActivated() override {
-        LOG_INFO("选关场景被激活");
+        LogInfo("选关场景被激活");
         // 场景激活时的逻辑
         // 例如：恢复视图、重新加载游戏状态等
         auto& viewManager = ViewManager::GetInstance();
-        if (backgroundView) {
-            backgroundView->SetVisible(true);
-        }
         if (levelSelectView) {
             levelSelectView->SetVisible(true);
         }
@@ -92,13 +96,10 @@ public:
     }
     
     void OnUnactivated() override {
-        LOG_INFO("选关场景被取消激活");
+        LogInfo("选关场景被取消激活");
         // 场景取消激活时的逻辑
         // 例如：隐藏视图、暂停逻辑等
         auto& viewManager = ViewManager::GetInstance();
-        if (backgroundView) {
-            backgroundView->SetVisible(false);
-        }
         if (levelSelectView) {
             levelSelectView->SetVisible(false);
         }
@@ -106,8 +107,8 @@ public:
     
 private:
     // 视图
-    std::shared_ptr<BackgroundView> backgroundView;
     std::shared_ptr<LevelSelectView> levelSelectView;
+
     
     // 输入系统
     std::shared_ptr<InputSystem> inputSystem = nullptr;
@@ -134,7 +135,7 @@ private:
     }
     
     void SelectLevel(int level) {
-        LOG_INFO("选择关卡: " + std::to_string(level));
+        LogInfo("选择关卡: " + std::to_string(level));
         
         // 解锁对应的剧情
         StoryManager::GetInstance().UnlockStoryForLevel(level);
@@ -144,9 +145,9 @@ private:
     }
     
     void BackToStart() {
-        LOG_INFO("返回开始场景...");
+        LogInfo("返回开始场景...");
         // 切换到开始场景
-        GetGameFramework().GetSceneManager().SetActiveScene("StartScene");
+        GetGameApplication().GetSceneManager().SetActiveScene("StartScene");
     }
     
     int unlockedLevels = 1;

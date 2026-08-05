@@ -3,10 +3,7 @@ module;
 export module Framework.ECS:System;
 
 import std;
-
-import <unordered_map>;
-import <unordered_set>;
-import std;
+import Logger;
 
 import :Types;
 import :Entity;
@@ -20,8 +17,11 @@ namespace ECS
 export class System {
 public:
     virtual ~System() {
-        // 清理事件订阅
-        UnsubscribeAllEvents();
+        // 清理事件订阅（退出时 Coordinator 可能已析构，eventManager 指向已销毁成员，需先检查存活）
+        if (g_ecsCoordinatorAlive && eventManager) {
+            UnsubscribeAllEvents();
+        }
+        subscribedEvents.clear();
     }
     
     virtual void Initialize() {}
@@ -56,7 +56,7 @@ public:
         std::scoped_lock<std::recursive_mutex> lock(entitiesMutex);
         entities.insert(entity);
     }
-    
+
     void RemoveEntity(EntityID entity) {
         std::scoped_lock<std::recursive_mutex> lock(entitiesMutex);
         entities.erase(entity);
@@ -136,16 +136,23 @@ public:
     
     void EntitySignatureChanged(EntityID entity, ComponentSignature entitySignature) {
         for (auto const& pair : systems) {
-            auto const& type = pair.first;
             auto const& system = pair.second;
-            auto const& systemSignature = signatures[type];
-            
+            // 使用系统自身的签名（RequireComponent 填充），而非从未填充的 signatures 表
+            auto const& systemSignature = system->GetComponentSignature();
+
             // 检查实体是否匹配系统要求的所有组件
             if ((entitySignature & systemSignature) == systemSignature) {
                 system->AddEntity(entity);
             } else {
                 system->RemoveEntity(entity);
             }
+        }
+    }
+
+    // 用现有实体的签名重估所有系统的匹配（系统注册/签名就绪后调用）
+    void RefreshEntities(const std::unordered_map<EntityID, ComponentSignature>& entitySignatures) {
+        for (auto const& [entity, signature] : entitySignatures) {
+            EntitySignatureChanged(entity, signature);
         }
     }
     

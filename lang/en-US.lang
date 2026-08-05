@@ -1,0 +1,9 @@
+# Star Survivor English language pack
+HUD.Score=Score: {0}
+HUD.Time=Time: {0}:{1}
+HUD.Difficulty=Difficulty: {0}%
+HUD.Health=Health: {0}/{1}
+HUD.Energy=Energy: {0}/{1}
+HUD.SkillCooldown=Skill Cooldown: {0}s
+HUD.MagicCooldown=Magic Cooldown: {0}s
+HUD.WeaponCooldown=Weapon Cooldown: {0}ms

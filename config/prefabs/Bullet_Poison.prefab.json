@@ -1,0 +1,30 @@
+{
+  "name": "Bullet_Poison",
+  "components": [
+    {
+      "type": "Sprite",
+      "sprite": "PoisonBullet",
+      "color": "0,255,0",
+      "width": 10,
+      "height": 10
+    },
+    {
+      "type": "Physics",
+      "mass": 1.0,
+      "drag": 0.0
+    },
+    {
+      "type": "Bullet",
+      "bulletType": "Poison",
+      "damage": 10,
+      "friendly": true,
+      "lifetime": 2.0,
+      "speed": 800
+    },
+    {
+      "type": "Collision",
+      "shape": "Circle",
+      "radius": 5
+    }
+  ]
+}

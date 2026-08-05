@@ -1,5 +1,18 @@
 module StarSurvivor.Game.Config;
 import std;
+import Framework;
+
+namespace {
+    // UTF-8 → UTF-16（配置文件文本值统一 UTF-8 存储）
+    std::wstring Utf8ToWide(const std::string& utf8) {
+        if (utf8.empty()) return {};
+        int len = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
+        if (len <= 0) return {};
+        std::wstring result(len - 1, L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, result.data(), len);
+        return result;
+    }
+}
 
 ConfigManager::ConfigManager(const std::string& envFilePath) {
     ParseEnvFile(envFilePath);
@@ -7,22 +20,20 @@ ConfigManager::ConfigManager(const std::string& envFilePath) {
 }
 
 void ConfigManager::ParseEnvFile(const std::string& filePath) {
-    FILE* file = fopen(filePath.c_str(), "r");
-    if (!file) {
+    auto lines = FileUtil::ReadFileLines(filePath);
+    if (lines.empty()) {
         std::cerr << "Warning: Could not open config file: " << filePath << std::endl;
         return;
     }
 
-    char buffer[1024];
-    while (fgets(buffer, sizeof(buffer), file)) {
-        std::string line(buffer);
-        
+    for (auto& line : lines) {
+
         // Remove newline character
         size_t newlinePos = line.find('\n');
         if (newlinePos != std::string::npos) {
             line = line.substr(0, newlinePos);
         }
-        
+
         // Skip empty lines and comments
         if (line.empty() || line[0] == '#') {
             continue;
@@ -53,22 +64,46 @@ void ConfigManager::ParseEnvFile(const std::string& filePath) {
 
         configValues[key] = value;
     }
-
-    fclose(file);
 }
 
 void ConfigManager::LoadConfig() {
-    // Load player config
-    gameConfig.player.moveSpeed = GetFloatValue("PLAYER_MOVE_SPEED", 300.0f);
-    gameConfig.player.fireRate = GetFloatValue("PLAYER_FIRE_RATE", 3.0f);
-    gameConfig.player.dashPower = GetFloatValue("PLAYER_DASH_POWER", 500.0f);
-    gameConfig.player.specialCooldownTime = GetFloatValue("PLAYER_SPECIAL_COOLDOWN", 10.0f);
+    // 玩家配置（缺省值与 GameConfig 结构体一致）
+    gameConfig.player.moveSpeed = GetFloatValue("PLAYER_MOVE_SPEED", gameConfig.player.moveSpeed);
+    gameConfig.player.fireRate = GetFloatValue("PLAYER_FIRE_RATE", gameConfig.player.fireRate);
+    gameConfig.player.dashPower = GetFloatValue("PLAYER_DASH_POWER", gameConfig.player.dashPower);
+    gameConfig.player.specialCooldownTime = GetFloatValue("PLAYER_SPECIAL_COOLDOWN", gameConfig.player.specialCooldownTime);
+    gameConfig.player.maxHealth = GetFloatValue("PLAYER_MAX_HEALTH", gameConfig.player.maxHealth);
+    gameConfig.player.maxEnergy = GetFloatValue("PLAYER_MAX_ENERGY", gameConfig.player.maxEnergy);
+    gameConfig.player.attack = GetFloatValue("PLAYER_ATTACK", gameConfig.player.attack);
+    gameConfig.player.defense = GetFloatValue("PLAYER_DEFENSE", gameConfig.player.defense);
 
-    // Load game config
-    gameConfig.windowTitle = GetValue("WINDOW_TITLE", "PlaneWar");
-    gameConfig.windowWidth = GetIntValue("WINDOW_WIDTH", 800);
-    gameConfig.windowHeight = GetIntValue("WINDOW_HEIGHT", 600);
-    gameConfig.fullscreen = GetBoolValue("FULLSCREEN", false);
+    // 武器配置
+    gameConfig.weapon.damage = GetFloatValue("WEAPON_DAMAGE", gameConfig.weapon.damage);
+    gameConfig.weapon.fireRate = GetFloatValue("WEAPON_FIRE_RATE", gameConfig.weapon.fireRate);
+    gameConfig.weapon.bulletSpeed = GetFloatValue("WEAPON_BULLET_SPEED", gameConfig.weapon.bulletSpeed);
+
+    // 游戏配置（标题 UTF-8 → UTF-16）
+    std::string title = GetValue("WINDOW_TITLE", "");
+    if (!title.empty()) {
+        gameConfig.windowTitle = Utf8ToWide(title);
+    }
+    gameConfig.windowWidth = GetIntValue("WINDOW_WIDTH", gameConfig.windowWidth);
+    gameConfig.windowHeight = GetIntValue("WINDOW_HEIGHT", gameConfig.windowHeight);
+    gameConfig.fullscreen = GetBoolValue("FULLSCREEN", gameConfig.fullscreen);
+
+    // 文本字体配置
+    std::string fontFamily = GetValue("FONT_FAMILY", "");
+    if (!fontFamily.empty()) {
+        gameConfig.fontFamily = Utf8ToWide(fontFamily);
+    }
+    std::string fontLocale = GetValue("FONT_LOCALE", "");
+    if (!fontLocale.empty()) {
+        gameConfig.fontLocale = Utf8ToWide(fontLocale);
+    }
+
+    // 渲染配置（垂直同步 / 后处理效果）
+    gameConfig.vsync = GetBoolValue("VSYNC", gameConfig.vsync);
+    gameConfig.postProcess = GetValue("POST_PROCESS", gameConfig.postProcess);
 }
 
 const GameConfig& ConfigManager::GetConfig() const {
