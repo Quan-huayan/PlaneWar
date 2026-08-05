@@ -1,6 +1,5 @@
 // GameStartView.ixx
 export module StarSurvivor.Game.Views.GameStartView;
-import GameFramework.UI.HUDState;
 
 import Framework;
 import GameFramework.UI.Views.BaseView;
@@ -22,7 +21,7 @@ public:
     }
     
     // 渲染视图
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
         
         float windowWidth = GetSize().width;
@@ -40,7 +39,7 @@ public:
         context->DrawText(L"Click on the buttons to select", PointF(windowWidth/2-150, windowHeight-100), ColorF::FromRGB(150, 150, 150), hintFontSize);
         
         // 渲染子视图（按钮）
-        BaseView::Render(context, coordinator, hudState);
+        BaseView::Render(context, coordinator);
     }
     
     // 更新视图

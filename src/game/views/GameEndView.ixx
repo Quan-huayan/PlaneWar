@@ -1,6 +1,5 @@
 // GameEndView.ixx
 export module StarSurvivor.Game.Views.GameEndView;
-import GameFramework.UI.HUDState;
 
 import Framework;
 import Utils;
@@ -17,7 +16,7 @@ public:
         CreateButtons();
     }
     
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
         
         // 绘制半透明背景
@@ -50,7 +49,7 @@ public:
         // 渲染按钮
         for (auto& child : GetChildren()) {
             if (child->IsVisible()) {
-                child->Render(context, coordinator, hudState);
+                child->Render(context, coordinator);
             }
         }
     }

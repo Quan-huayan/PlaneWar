@@ -1,5 +1,4 @@
 export module StarSurvivor.Game.Views;
-import GameFramework.UI.HUDState;
 
 // 通用 UI 框架视图（下沉至 gameframework，经此 re-export 保持导入路径一致）
 export import GameFramework.UI.Views.BaseView;

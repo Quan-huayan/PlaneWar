@@ -1,6 +1,5 @@
 // BaseView.ixx
 export module GameFramework.UI.Views.BaseView;
-import GameFramework.UI.HUDState;
 
 import Framework;
 import Utils;
@@ -10,15 +9,15 @@ import std;
 export class BaseView {
 public:
     virtual ~BaseView() = default;
-    
+
     // 初始化视图
     virtual void Initialize() {}
-    
-    // 渲染视图
-    virtual void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) {
+
+    // 渲染视图（视图需要的 UI 状态经 UISystem::GetState<T>() 获取，不随渲染参数传递）
+    virtual void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) {
         for (auto child : children) {
             if (child->IsVisible())
-                child->Render(context, coordinator, hudState);
+                child->Render(context, coordinator);
         }
     }
     

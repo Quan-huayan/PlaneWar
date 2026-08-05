@@ -8,7 +8,7 @@ export import GameFramework.Input.Events;
 export import GameFramework.InputSystem;
 export import GameFramework.Physics.Events;
 export import GameFramework.Physics.CollisionSystem;
-export import GameFramework.UI.HUDState;
+export import GameFramework.UI.UIState;
 export import GameFramework.UI.Text;
 export import GameFramework.UI.UISystem;
 export import GameFramework.UI.Views.BaseView;

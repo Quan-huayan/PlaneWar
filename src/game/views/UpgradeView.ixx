@@ -1,5 +1,4 @@
 export module StarSurvivor.Game.Views.UpgradeView;
-import GameFramework.UI.HUDState;
 
 import Framework;
 import GameFramework.Components.CameraComponent;
@@ -23,7 +22,7 @@ public:
     }
     
     // 渲染视图
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
         
         float windowWidth = GetSize().width;
@@ -37,7 +36,7 @@ public:
         context->DrawText(L"Choose an upgrade:", PointF(windowWidth/2-130, windowHeight/2-130), ColorF::FromRGB(255, 255, 255), 20.0f);
         
         // 渲染子视图（升级选项按钮）
-        BaseView::Render(context, coordinator, hudState);
+        BaseView::Render(context, coordinator);
     }
     
     // 更新视图

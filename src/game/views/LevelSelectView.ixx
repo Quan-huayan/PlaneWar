@@ -1,6 +1,5 @@
 // LevelSelectView.ixx
 export module StarSurvivor.Game.Views.LevelSelectView;
-import GameFramework.UI.HUDState;
 
 import Framework;
 import GameFramework.UI.Views.BaseView;
@@ -21,7 +20,7 @@ public:
     }
     
     // 渲染视图
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
         
         float windowWidth = GetSize().width;
@@ -33,7 +32,7 @@ public:
         // 渲染子视图（按钮）
         for (auto& child : GetChildren()) {
             if (child->IsVisible()) {
-                child->Render(context, coordinator, hudState);
+                child->Render(context, coordinator);
             }
         }
     }

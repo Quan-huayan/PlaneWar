@@ -2,7 +2,6 @@ module;
 
 
 export module StarSurvivor.Game.Views.StoryView;
-import GameFramework.UI.HUDState;
 
 import std;
 
@@ -102,7 +101,7 @@ public:
         }
     }
 
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override
     {
         // 这里只是实现文本的逐个显示逻辑
         // 具体的渲染会由StorySystem调用

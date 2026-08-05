@@ -1,6 +1,5 @@
 // ButtonView.ixx
 export module GameFramework.UI.Views.ButtonView;
-import GameFramework.UI.HUDState;
 
 import std;
 
@@ -12,7 +11,7 @@ import GameFramework.UI.Views.BaseView;
 export class ButtonView : public BaseView {
 public:
     virtual ~ButtonView() = default;
-    
+
     // 初始化按钮
     void Initialize() override {
         // 默认按钮大小
@@ -20,18 +19,18 @@ public:
             size = {150.0f, 50.0f};
         }
     }
-    
+
     // 渲染视图
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
-        
+
         // 绘制按钮背景
         ColorF bgColor = isFocused ? focusColor : normalColor;
         context->FillRectangle(RectF(position.x, position.y, position.x + size.width, position.y + size.height), bgColor);
-        
+
         // 绘制按钮边框
         context->DrawRectangle(RectF(position.x, position.y, position.x + size.width, position.y + size.height), borderColor, 2.0f);
-        
+
         // 绘制按钮文本
         if (!text.empty()) {
             // 计算文本位置（居中，用真实文本度量替代 text.length()*10 的近似）
@@ -40,9 +39,9 @@ public:
             float textY = position.y + (size.height - 20.0f) / 2;
             context->DrawText(text, PointF(textX, textY), textColor, 16.0f);
         }
-        
+
         // 渲染子视图
-        BaseView::Render(context, coordinator, hudState);
+        BaseView::Render(context, coordinator);
     }
     
     // 鼠标按下事件处理

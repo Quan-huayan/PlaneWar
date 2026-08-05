@@ -5,7 +5,6 @@ import std;
 import Framework;
 import StarSurvivor.Game.Views.StoryView;
 import GameFramework.UI.Views.ViewManager;
-import GameFramework.UI.HUDState;
 import StarSurvivor.Systems.Story.StoryNode;
 import StarSurvivor.Systems.Magic.MagicManager;
 import StarSurvivor.Balance;

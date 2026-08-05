@@ -1,6 +1,5 @@
 // ViewManager.ixx
 export module GameFramework.UI.Views.ViewManager;
-import GameFramework.UI.HUDState;
 
 import std;
 
@@ -40,8 +39,8 @@ public:
     // 初始化视图管理器
     void Initialize() {}
 
-    // 渲染所有视图
-    void RenderAllViews(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) {
+    // 渲染所有视图（视图需要的 UI 状态经 UISystem::GetState<T>() 获取）
+    void RenderAllViews(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) {
         // 按层级顺序排序视图
         SortViewsByLayer();
 
@@ -49,7 +48,7 @@ public:
         for (auto& viewInfo : views) {
             if (viewInfo.view->IsVisible()) {
                 // 渲染视图
-                viewInfo.view->Render(context, coordinator, hudState);
+                viewInfo.view->Render(context, coordinator);
             }
         }
     }

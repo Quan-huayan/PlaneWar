@@ -1,6 +1,5 @@
 // PauseView.ixx
 export module StarSurvivor.Game.Views.PauseView;
-import GameFramework.UI.HUDState;
 
 import Framework;
 import Utils;
@@ -17,25 +16,25 @@ public:
         // 创建按钮
         CreateButtons();
     }
-    
-    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator, const HUDState& hudState) override {
+
+    void Render(WinRTGraphicsContext* context, ECS::Coordinator& coordinator) override {
         if (!context) return;
-        
+
         // 绘制半透明背景
         context->FillRectangle(RectF(0, 0, size.width, size.height), ColorF(0.0f, 0.0f, 0.0f, 0.7f));
-        
+
         // 绘制标题
         auto title = std::wstring(L"游戏暂停");
         float titleFontSize = 72.0f;
         float titleX = size.width * 0.5f - 80;
         float titleY = size.height * 0.3f;
-        
+
         context->DrawText(title, PointF(titleX, titleY), ColorF(1.0f, 1.0f, 1.0f), titleFontSize);
-        
+
         // 渲染按钮
         for (auto& child : GetChildren()) {
             if (child->IsVisible()) {
-                child->Render(context, coordinator, hudState);
+                child->Render(context, coordinator);
             }
         }
     }

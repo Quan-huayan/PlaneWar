@@ -32,7 +32,6 @@ import StarSurvivor.Systems.UpgradeSystem;
 import StarSurvivor.Systems.EnemySpawnSystem;
 import StarSurvivor.Systems.CollisionRules;
 import GameFramework.UI.UISystem;
-import StarSurvivor.UIStateCollector;
 import StarSurvivor.Systems.PickupSystem;
 import StarSurvivor.Systems.EffectSystem;
 import StarSurvivor.Systems.AudioSystem;
@@ -42,6 +41,7 @@ import StarSurvivor.Game.ConfigLoader;
 import Framework.ResourceManifest;
 import StarSurvivor.Game.Views;
 import StarSurvivor.Game.UIEvents;
+import StarSurvivor.HUDState;
 
 // 编译时收集的系统类型列表（核心注册顺序即更新顺序）
 using CoreSystemTypes = ECS::SystemTypeList<
@@ -128,8 +128,8 @@ public:
         coordinator.InitializeSystems(GameSystemTypes{});
         LogInfo("系统初始化完成");
 
-        // 注入 HUD 快照收集器（UISystem 为通用框架系统，收集逻辑保留在游戏层）
-        uiSystem->SetHUDStateCollector([]() { return UIStateCollector::Collect(); });
+        // 注册 HUD 状态（继承框架 UIState；UISystem 每帧协调其 Update 从 ECS 世界收集连续量）
+        uiSystem->RegisterState(std::make_shared<HUDState>());
 
         // UI 事件 → 游戏事件桥接（UISystem 中间层；视图只发 UI 事件，不直接操作游戏事件系统）
         uiSystem->BridgeUIEventToGame<ResumeClickedEvent>([]() {

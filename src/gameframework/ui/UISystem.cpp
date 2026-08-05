@@ -25,9 +25,9 @@ void UISystem::Initialize() {
 }
 
 void UISystem::Update(float deltaTime) {
-    // 每帧收集 HUD 连续量快照（收集器由具体游戏注入；视图经 RenderAllViews 读取，不直接碰 ECS）
-    if (hudStateCollector) {
-        hudState = hudStateCollector();
+    // 协调所有已注册状态的刷新（具体状态如 HUDState 在 Update 中从 ECS 世界收集连续量）
+    for (auto& [typeIndex, state] : states) {
+        if (state) state->Update(deltaTime);
     }
 }
 
@@ -35,11 +35,7 @@ void UISystem::Show(WinRTGraphicsContext *context)
 {
     // 使用视图系统渲染
     auto& viewManager = ViewManager::GetInstance();
-    viewManager.RenderAllViews(context, ECS::GetCoordinator(), hudState);
-}
-
-void UISystem::SetHUDStateCollector(HUDStateCollector collector) {
-    hudStateCollector = std::move(collector);
+    viewManager.RenderAllViews(context, ECS::GetCoordinator());
 }
 
 // 动态管理视图的方法实现

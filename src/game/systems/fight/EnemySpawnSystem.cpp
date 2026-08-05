@@ -254,7 +254,10 @@ void EnemySpawnSystem::SpawnWaveFromConfig(const WaveConfig& waveConfig) {
 void EnemySpawnSystem::SpawnEnemyAtPosition(EnemyComponent::EnemyType type, float x, float y) {
     auto scene = GetCurrentScene();
     if (!scene) return;
-    
+
+    // 从 Prefab 数据装配（外观/数值全部数据驱动）
+    auto enemy = PrefabFactory::Instantiate(scene, std::string("Enemy_") + EnemyComponent::EnemyTypeToString(type), x, y);
+
     if (enemy) {
         ENEMYSPAWN_LogTrace("A Enemy Spawned at position. Type:" + std::to_string(static_cast<int>(type)));
     }
