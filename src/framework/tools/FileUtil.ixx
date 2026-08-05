@@ -8,13 +8,14 @@ module;
 export module Framework.FileUtil;
 
 import std;
+import Framework.Platform;
 
 export namespace FileUtil {
 
-// 读取整个文件（fopen "rb" + fread）；失败返回空串
+// 读取整个文件（fopen_s "rb" + fread）；失败返回空串
 inline std::string ReadFileToString(const std::string& path) {
-    std::FILE* file = std::fopen(path.c_str(), "rb");
-    if (!file) return {};
+    std::FILE* file = nullptr;
+    if (fopen_s(&file, path.c_str(), "rb") != 0 || !file) return {};
     std::string content;
     char buffer[4096];
     while (size_t n = std::fread(buffer, 1, sizeof(buffer), file)) {
@@ -24,11 +25,11 @@ inline std::string ReadFileToString(const std::string& path) {
     return content;
 }
 
-// 按行读取（fopen "r" + fgets，去行尾 \r\n）；失败返回空
+// 按行读取（fopen_s "r" + fgets，去行尾 \r\n）；失败返回空
 inline std::vector<std::string> ReadFileLines(const std::string& path) {
     std::vector<std::string> lines;
-    std::FILE* file = std::fopen(path.c_str(), "r");
-    if (!file) return lines;
+    std::FILE* file = nullptr;
+    if (fopen_s(&file, path.c_str(), "r") != 0 || !file) return lines;
     char buffer[4096];
     while (std::fgets(buffer, sizeof(buffer), file)) {
         std::string line(buffer);
@@ -58,8 +59,8 @@ inline std::string GetExecutableDirectory() {
 
 // 文件存在性（C API）
 inline bool FileExists(const std::string& path) {
-    std::FILE* file = std::fopen(path.c_str(), "rb");
-    if (!file) return false;
+    std::FILE* file = nullptr;
+    if (fopen_s(&file, path.c_str(), "rb") != 0 || !file) return false;
     std::fclose(file);
     return true;
 }

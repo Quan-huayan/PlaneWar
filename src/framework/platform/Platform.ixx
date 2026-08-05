@@ -3,6 +3,7 @@
 // 宏不跨模块传播：SUCCEEDED/FAILED/VK_*/MessageBox 等宏在此改造为 constexpr 函数/常量
 module;
 
+#include <cstdio>
 #include <wrl.h>
 #include <windows.h>
 #include <windowsx.h>
@@ -137,6 +138,9 @@ module;
 export module Framework.Platform;
 
 import std;
+
+// 安全 CRT（全局片段 include 的 <cstdio> 不跨模块传播，显式重导出）
+export using ::fopen_s;
 
 export using ::uintptr_t;
 

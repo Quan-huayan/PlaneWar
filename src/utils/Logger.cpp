@@ -96,7 +96,7 @@ FileLogSink::FileLogSink(const std::string& filePath) : filePath_(filePath) {
     }
     
     // 使用C方法打开文件
-    fileStream_ = fopen(filePath.c_str(), "a+");
+    if (fopen_s(&fileStream_, filePath.c_str(), "a+") != 0) fileStream_ = nullptr;
     if (!fileStream_) {
         std::cerr << "Failed to open log file: " << filePath << std::endl;
     }
@@ -192,9 +192,9 @@ void RollingFileLogSink::RollFileIfNeeded() {
         
         // 创建新文件
         std::string newFile = GetCurrentFileName();
-        fileStream_ = fopen(newFile.c_str(), "w+");
+        if (fopen_s(&fileStream_, newFile.c_str(), "w+") != 0) fileStream_ = nullptr;
         currentFileSize_ = 0;
-        
+
         if (!fileStream_) {
             std::cerr << "Failed to open log file: " << newFile << std::endl;
         }

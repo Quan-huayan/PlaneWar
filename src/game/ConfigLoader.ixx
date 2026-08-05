@@ -4,6 +4,7 @@
 export module StarSurvivor.Game.ConfigLoader;
 
 import std;
+import Framework.Platform;
 
 import Logger;
 import Framework;
@@ -23,10 +24,10 @@ public:
     }
 
 private:
-    // C API 读文件（fopen/fread，规避 MSVC fstream + import std 崩溃；与 Config.cpp/JsonParser 一致）
+    // C API 读文件（fopen_s/fread，规避 MSVC fstream + import std 崩溃；与 Config.cpp/JsonParser 一致）
     static std::string ReadFileViaC(const char* path) {
-        std::FILE* file = std::fopen(path, "rb");
-        if (!file) return {};
+        std::FILE* file = nullptr;
+        if (fopen_s(&file, path, "rb") != 0 || !file) return {};
         std::string content;
         char buffer[1024];
         while (size_t n = std::fread(buffer, 1, sizeof(buffer), file)) {
@@ -37,7 +38,7 @@ private:
     }
 
     static bool LoadManifest() {
-        for (const char* path : {"assets.manifest", "../assets.manifest", "../../assets.manifest"}) {
+        for (const char* path : {"assets/assets.manifest", "../assets/assets.manifest", "../../assets/assets.manifest"}) {
             std::string content = ReadFileViaC(path);
             if (!content.empty() && Framework::ResourceManifest::GetInstance().LoadFromContent(content)) {
                 return true;
@@ -48,7 +49,7 @@ private:
     }
 
     static bool LoadLanguagePack() {
-        for (const char* path : {"lang/zh-CN.lang", "../lang/zh-CN.lang", "../../lang/zh-CN.lang"}) {
+        for (const char* path : {"assets/lang/zh-CN.lang", "../assets/lang/zh-CN.lang", "../../assets/lang/zh-CN.lang"}) {
             std::string content = ReadFileViaC(path);
             if (!content.empty() && TextService::GetInstance().LoadLanguage(L"zh-CN", content)) {
                 return true;
@@ -59,7 +60,7 @@ private:
     }
 
     static bool LoadSceneContents() {
-        auto path = FileUtil::ResolveFile("config/scenes/GameScene.json");
+        auto path = FileUtil::ResolveFile("assets/config/scenes/GameScene.json");
         if (path.empty()) {
             LogError("场景内容加载失败: config/scenes/GameScene.json");
             return false;

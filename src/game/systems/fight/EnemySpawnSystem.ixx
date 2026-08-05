@@ -67,6 +67,13 @@ public:
     void OnGameClear();
     
 private:
+    // 难度爬升参数（原 EnemyUtils::IncreaseDifficulty，随拆分迁入）
+    static constexpr int DifficultyWeightStep = 5;    // 每次难度升级 ±5 权重
+    static constexpr int MinWeight = 10;              // Scout 权重下限
+    static constexpr int MaxWeight = 90;              // 其他敌人权重上限
+    static constexpr float SpawnIntervalDecay = 0.95f; // 生成间隔衰减率
+    static constexpr float MinSpawnInterval = 0.5f;   // 生成间隔下限
+
     float waveTimer = 0;
     float spawnTimer = 0;
     int currentWave = 1;
@@ -82,6 +89,9 @@ private:
     float enemySpawnDelay = 0.2f; // 敌人之间的生成延迟
     
     std::vector<std::pair<EnemyComponent::EnemyType, int>> enemyWeights;
+
+    // 根据权重随机选择敌人类型（权重来自 GameScene.json spawn.weights）
+    EnemyComponent::EnemyType SelectRandomEnemyType();
     
     // 波次生成相关
     std::map<int, LevelConfig> levelConfigs;

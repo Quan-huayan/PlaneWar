@@ -2,6 +2,7 @@
 module StarSurvivor.Systems.CollisionRules;
 
 import std;
+import Framework.Platform;
 
 import Logger;
 import Utils;
@@ -24,7 +25,6 @@ import StarSurvivor.Balance;
 
 // 游戏碰撞规则系统：订阅通用碰撞事件并应用游戏规则
 void CollisionRules::Initialize() {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "cr-init: em=%p\n", (void*)eventManager); std::fclose(f); } }
     eventManager->Subscribe<CollisionEvent>(
         [this](auto entity, auto event){
             this->HandleCollision(entity,event);
@@ -75,19 +75,16 @@ void CollisionRules::HandleCollision(ECS::EntityID entity, std::shared_ptr<Colli
 }
 
 void CollisionRules::HandleBulletCollision(ECS::EntityID bulletEntity, ECS::EntityID attackEntity) {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "bullet: %d -> %d\n", (int)bulletEntity, (int)attackEntity); std::fclose(f); } }
     auto bullet = ECS::GetCoordinator().GetComponent<BulletComponent>(bulletEntity);
     auto enemy = ECS::GetCoordinator().GetComponent<EnemyComponent>(attackEntity);
     auto boss = ECS::GetCoordinator().GetComponent<BossComponent>(attackEntity);
     auto player = ECS::GetCoordinator().GetComponent<PlayerShipComponent>(attackEntity);
     auto victimProps = ECS::GetCoordinator().GetComponent<PropertyComponent>(attackEntity);
 
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "bstate: bullet=%d friendly=%d enemy=%d boss=%d player=%d target=%d\n", bullet ? 1 : 0, bullet ? (int)bullet->friendly : -1, enemy ? 1 : 0, boss ? 1 : 0, player ? 1 : 0, (int)attackEntity); std::fclose(f); } }
     if (!bullet || !victimProps || !victimProps->HasProperty(PropertyType::Health)) return;
 
     // 只有友方子弹对敌人造成伤害（统一走 EnemyComponent::TakeDamage）
     if ((enemy||boss) && bullet->friendly) {
-        { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "hit-enemy: target=%d dmg=%f\n", (int)attackEntity, bullet->damage); std::fclose(f); } }
         if (boss) boss->TakeDamage(bullet->damage);
         else if (enemy) enemy->TakeDamage(bullet->damage);
 
@@ -143,7 +140,6 @@ void CollisionRules::HandlePlayerEnemyCollision(ECS::EntityID playerEntity, ECS:
 }
 
 void CollisionRules::HandlePickupCollision(ECS::EntityID pickupEntity, ECS::EntityID pickEntity) {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "pickup: %d <- %d\n", (int)pickupEntity, (int)pickEntity); std::fclose(f); } }
     auto pickup = ECS::GetCoordinator().GetComponent<PickupComponent>(pickupEntity);
 
     if (!pickup) return;
@@ -152,7 +148,6 @@ void CollisionRules::HandlePickupCollision(ECS::EntityID pickupEntity, ECS::Enti
 }
 
 void CollisionRules::OnEnemyDefeated(ECS::EntityID enemyEntity) {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "defeated: %d\n", (int)enemyEntity); std::fclose(f); } }
     auto enemy = ECS::GetCoordinator().GetComponent<EnemyComponent>(enemyEntity);
     auto boss = ECS::GetCoordinator().GetComponent<BossComponent>(enemyEntity);
     auto gameState = std::move(ECS::GetCoordinator().GetSystemManager().GetSystem<GameManagerSystem>()->GetGlobalGameState());
@@ -186,7 +181,6 @@ void CollisionRules::OnEnemyDefeated(ECS::EntityID enemyEntity) {
 }
 
 void CollisionRules::SpawnDrop(ECS::EntityID enemyEntity) {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "drop: %d\n", (int)enemyEntity); std::fclose(f); } }
     auto scene = GetCurrentScene();
     if (!scene) return;
 
@@ -216,7 +210,7 @@ void CollisionRules::SpawnHealthPickup(ECS::EntityID enemyEntity) {
 
     auto position = transform->GetScreenPosition();
     auto pickup = PrefabFactory::Instantiate(scene, "Pickup_Health", position.x, position.y);
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "pickup-gen: %d\n", (int)pickup.GetID()); std::fclose(f); } }
+    
     if (auto comp = pickup.GetComponent<PickupComponent>()) comp->value = 20.0f;
 }
 
@@ -247,7 +241,6 @@ void CollisionRules::SpawnEnergyPickup(ECS::EntityID enemyEntity) {
 }
 
 void CollisionRules::DestroyBullet(ECS::EntityID bulletEntity) {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "destroy: %d\n", (int)bulletEntity); std::fclose(f); } }
     // 创建爆炸效果
     CreateExplosion(bulletEntity);
 

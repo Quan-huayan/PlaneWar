@@ -3,7 +3,8 @@ module;
 
 export module StarSurvivor.Systems.Story.JsonParser;
 
-import std;  // unordered_map 由标准库模块提供（import <unordered_map> 在该编译器组合下有已知 STL 问题）
+import std;
+import Framework.Platform;  // unordered_map 由标准库模块提供（import <unordered_map> 在该编译器组合下有已知 STL 问题）
 
 export class JsonParser {
 public:
@@ -62,8 +63,8 @@ public:
     }
     
     static std::string ReadFile(const std::string& filePath) {
-        std::FILE* file = std::fopen(filePath.c_str(), "r");
-        if (!file) {
+        std::FILE* file = nullptr;
+        if (fopen_s(&file, filePath.c_str(), "r") != 0 || !file) {
             return "";
         }
 

@@ -314,7 +314,7 @@ private:
     }
 
     void LoadStoriesFromConfig() {
-        std::string configPath = "config/stories.json";
+        std::string configPath = FileUtil::ResolveFile("assets/config/stories.json");
         std::string jsonContent = JsonParser::ReadFile(configPath);
         if (jsonContent.empty()) {
             return;
@@ -378,8 +378,9 @@ private:
                             node->isEndNode = (nodeConfig["isEndNode"] == "true");
                         }
                         
-                        storyNodes[node->id] = std::move(node);
-                        storyNodeIds.push_back(node->id);
+                        std::string nodeId = node->id;  // 必须在 move 前取出：std::move(node) 后 node 已为空指针
+                        storyNodes[nodeId] = std::move(node);
+                        storyNodeIds.push_back(nodeId);
                     }
                 }
                 storyNodeMap[storyId] = storyNodeIds;
@@ -389,7 +390,7 @@ private:
     }
 
     void LoadQuestionsFromConfig() {
-        std::string configPath = "config/questions.json";
+        std::string configPath = FileUtil::ResolveFile("assets/config/questions.json");
         std::string jsonContent = JsonParser::ReadFile(configPath);
         if (jsonContent.empty()) {
             return;

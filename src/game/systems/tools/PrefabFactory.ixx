@@ -86,7 +86,7 @@ private:
         static std::unordered_map<std::string, Json::JsonValue> cache;
         auto it = cache.find(prefabName);
         if (it != cache.end()) return it->second;
-        std::string path = FileUtil::ResolveFile("config/prefabs/" + prefabName + ".prefab.json");
+        std::string path = FileUtil::ResolveFile("assets/config/prefabs/" + prefabName + ".prefab.json");
         if (path.empty()) {
             LogError("Prefab 文件不存在: config/prefabs/" + prefabName + ".prefab.json");
             static const Json::JsonValue s_null;

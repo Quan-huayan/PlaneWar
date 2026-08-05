@@ -127,7 +127,6 @@ bool EnemyComponent::CanSeePlayer() const {
 }
 
 void EnemyComponent::TakeDamage(float amount) {
-    { std::FILE* f = std::fopen("collision.log", "a"); if (f) { std::fprintf(f, "tdmg: h=%p hp=%f dmg=%f\n", (void*)health.get(), health ? health->GetCurrentValue(PropertyType::Health) : -1.0f, amount); std::fclose(f); } }
     if (!health || !health->HasProperty(PropertyType::Health)) return;
 
     health->ModifyCurrentValue(PropertyType::Health, -amount);

@@ -22,7 +22,6 @@ import GameFramework.Components.SpriteComponent;
 import StarSurvivor.Systems.GameManagerSystem;
 import StarSurvivor.Game.SceneContent;
 import StarSurvivor.Systems.Tools.PrefabFactory;
-import StarSurvivor.Systems.Tools.EnemyUtils;
 import StarSurvivor.Components.BossComponent;
 import StarSurvivor.Balance;
 
@@ -297,7 +296,7 @@ void EnemySpawnSystem::SpawnRandomEnemy() {
     if (!scene) return;
     
     // 根据权重随机选择敌人类型
-    EnemyComponent::EnemyType enemyType = EnemyUtils::GetRandomEnemyType(enemyWeights);
+    EnemyComponent::EnemyType enemyType = SelectRandomEnemyType();
     
     // 生成位置（屏幕边缘，范围随运行时屏幕尺寸）
     const auto screenSize = Screen::GetScreenSize();
@@ -373,7 +372,46 @@ void EnemySpawnSystem::SpawnBoss() {
 }
 
 void EnemySpawnSystem::IncreaseDifficulty() {
-    EnemyUtils::IncreaseDifficulty(enemyWeights, spawnInterval, baseEnemyCount);
+    // 增加敌人强度：减少简单敌人的权重，增加困难敌人的权重
+    for (auto& weight : enemyWeights) {
+        if (weight.first == EnemyComponent::EnemyType::Scout) {
+            weight.second = std::max(MinWeight, weight.second - DifficultyWeightStep);
+        } else {
+            weight.second = std::min(MaxWeight, weight.second + DifficultyWeightStep);
+        }
+    }
+
+    // 减少生成间隔
+    spawnInterval = std::max(MinSpawnInterval, spawnInterval * SpawnIntervalDecay);
+
+    // 增加基础敌人数量
+    baseEnemyCount++;
+}
+
+// 根据权重随机选择敌人类型（权重来自 GameScene.json spawn.weights；原 EnemyUtils::GetRandomEnemyType）
+EnemyComponent::EnemyType EnemySpawnSystem::SelectRandomEnemyType() {
+    int totalWeight = 0;
+    for (const auto& weight : enemyWeights) {
+        totalWeight += weight.second;
+    }
+
+    // JSON 缺 spawn.weights 或权重全 0 时防御（原实现 rand() % 0 会崩溃）
+    if (enemyWeights.empty() || totalWeight <= 0) {
+        ENEMYSPAWN_LogTrace("EnemySpawnSystem: 敌人权重为空，回退 Scout");
+        return EnemyComponent::EnemyType::Scout;
+    }
+
+    int randomValue = std::rand() % totalWeight;
+    int currentWeight = 0;
+
+    for (const auto& weight : enemyWeights) {
+        currentWeight += weight.second;
+        if (randomValue < currentWeight) {
+            return weight.first;
+        }
+    }
+
+    return EnemyComponent::EnemyType::Scout;
 }
 
 Scene* EnemySpawnSystem::GetCurrentScene() {

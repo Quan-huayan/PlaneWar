@@ -55,7 +55,7 @@ private:
 public:
     // 单例（首次访问时加载 config 文件）
     static ConfigManager& GetInstance() {
-        static ConfigManager instance(FileUtil::ResolveFile("game.config"));
+        static ConfigManager instance(FileUtil::ResolveFile("assets/game.config"));
         return instance;
     }
 

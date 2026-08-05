@@ -13,7 +13,7 @@ namespace {
 const char* kTmpFile = "fileutil_test_tmp.txt";
 
 void WriteTmpFile(const std::string& content) {
-    std::FILE* file = std::fopen(kTmpFile, "wb");
+    std::FILE* file = nullptr; if (fopen_s(&file, kTmpFile, "wb") != 0) file = nullptr;
     ASSERT_NE(file, nullptr);
     std::fwrite(content.data(), 1, content.size(), file);
     std::fclose(file);
